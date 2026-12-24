@@ -1,0 +1,29 @@
+<%@ Master Language="C#" %>
+<!DOCTYPE html>
+<html lang="en">
+<head runat="server">
+  <title></title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="~/Content/plenum.css" rel="stylesheet" runat="server" />
+  <link href="~/Content/workorders.css" rel="stylesheet" runat="server" />
+</head>
+<body>
+  <a class="visually-hidden-focusable" href="#main">Skip to the content</a>
+  <form id="form" runat="server">
+    <header class="app-bar">
+      <div class="container-xl d-flex flex-wrap align-items-center gap-3 py-2">
+        <span class="navbar-brand fw-semibold">Plenum</span>
+        <nav aria-label="Main">
+          <asp:HyperLink runat="server" NavigateUrl="~/Default.aspx" CssClass="nav-link active py-2" Text="Work orders" />
+        </nav>
+        <span class="ms-auto small"><%: Context.User.Identity.Name %> (<%: ((PlenumUser)Context.User).Role %>)</span>
+      </div>
+    </header>
+    <main id="main" class="container-xl py-4" tabindex="-1">
+      <%-- The controls are filled on every request and need no view state. Only the page itself keeps some. --%>
+      <asp:ContentPlaceHolder ID="Main" runat="server" ViewStateMode="Disabled" />
+    </main>
+  </form>
+</body>
+</html>

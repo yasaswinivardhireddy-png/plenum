@@ -1,0 +1,24 @@
+/* The few rules that the shared theme does not have. */
+.multiline {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* Long words may break, but a phone must not squeeze the column to one letter per line. */
+.wide-text {
+  min-width: 10rem;
+  overflow-wrap: anywhere;
+}
+
+.panel .table {
+  --bs-table-bg: transparent;
+}
+
+/* Screen readers get the direction from aria-sort, so the arrow has no text for them. */
+th[aria-sort] a::after {
+  content: " \25BC" / "";
+}
+
+th[aria-sort="ascending"] a::after {
+  content: " \25B2" / "";
+}

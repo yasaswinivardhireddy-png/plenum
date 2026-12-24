@@ -68,6 +68,36 @@ jobs:
         run: dotnet list Plenum.slnx package --vulnerable --include-transitive | tee /tmp/audit && ! grep -q "has the following vulnerable packages" /tmp/audit
         working-directory: platform
 
+  agent:
+    name: Diagnosis agent (Python)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults: { run: { working-directory: agent } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: pip install --quiet -e '.[dev]'
+      - run: ruff check . && ruff format --check . && pytest -q
+      - name: Fixed rules on the evaluation cases
+        run: python -m evals.run --rules --at-least 64
+
+  legacy:
+    name: Legacy work orders (Web Forms)
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      PLENUM_LEGACY_SQL: Server=(localdb)\MSSQLLocalDB;Integrated Security=true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 10.0.x }
+      - uses: microsoft/setup-msbuild@v2
+      - run: npm ci --prefix styles; npm run build --prefix styles
+      - run: msbuild legacy\WorkOrders\WorkOrders.csproj -p:Configuration=Release -v:minimal
+      - run: dotnet test WorkOrders.Tests --logger "console;verbosity=normal"
+        working-directory: legacy
+
   stack:
     name: Whole platform in containers
     runs-on: ubuntu-24.04

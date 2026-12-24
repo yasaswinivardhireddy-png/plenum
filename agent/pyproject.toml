@@ -1,0 +1,27 @@
+[project]
+name = "plenum-agent"
+version = "1.0.0"
+description = "Finds the cause of comfort alarms and proposes what to do about them."
+requires-python = ">=3.12"
+dependencies = ["httpx==0.28.1", "pydantic==2.12.5"]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "ruff==0.17.7"]
+
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["plenum_agent"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["ARG", "B", "C4", "D", "E", "F", "I", "N", "PERF", "PL", "PT", "RET", "RUF", "S", "SIM", "UP"]
+ignore = ["D105", "D107", "D203", "D213", "PLR0911", "PLR0913", "PLR0917", "PLR2004", "S101", "S311"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

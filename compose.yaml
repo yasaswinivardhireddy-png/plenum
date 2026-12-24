@@ -26,6 +26,10 @@ x-gateway: &gateway
   build: { context: ., dockerfile: platform/Dockerfile, target: edge }
   depends_on: { devhub: { condition: service_started } }
 
+x-api-image: &api-image
+  image: plenum/api
+  build: { context: ., dockerfile: platform/Dockerfile, target: api }
+
 x-storage: &storage DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;TableEndpoint=http://azurite:10002/devstoreaccount1;
 x-event-hub: &event-hub Endpoint=sb://eventhubs;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;
 x-sql: &sql Server=sql;Database=Plenum;User ID=plenum_app;Password=${SQL_SERVICE_PASSWORD:?Run deploy/init.sh first};TrustServerCertificate=true
@@ -81,9 +85,7 @@ services:
     depends_on: { onboard: { condition: service_completed_successfully }, eventhubs: { condition: service_started }, documentdb: { condition: service_started } }
     networks: [cloud]
   api:
-    <<: *service
-    image: plenum/api
-    build: { context: ., dockerfile: platform/Dockerfile, target: api }
+    <<: [*service, *api-image]
     environment:
       ConnectionStrings__Sql: *sql
       ConnectionStrings__Mongo: *documents
@@ -106,7 +108,7 @@ services:
     volumes: ["./deploy/certificates.sh:/certificates.sh:ro", "certificates:/certs"]
     network_mode: none
   migrate:
-    image: plenum/api
+    <<: *api-image
     command: ["migrate"]
     environment: &setup
       ConnectionStrings__SqlAdmin: Server=sql;Database=Plenum;User ID=sa;Password=${SQL_ADMIN_PASSWORD};TrustServerCertificate=true
@@ -116,7 +118,7 @@ services:
     depends_on: { sql: { condition: service_healthy } }
     networks: [cloud]
   onboard:
-    image: plenum/api
+    <<: *api-image
     command: ["onboard", "/demo/customers.json"]
     environment: *setup
     volumes: ["./deploy/demo:/demo:ro"]

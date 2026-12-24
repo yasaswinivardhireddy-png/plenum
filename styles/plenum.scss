@@ -83,7 +83,12 @@ $canvas: #f4f6f9;
   font-variant-numeric: tabular-nums;
 }
 
+// The outline needs a contrast of 3:1 with what is behind it: dark on the pages, light on the dark bar.
 :focus-visible {
-  outline: 3px solid #6fb3ff;
+  outline: 3px solid $blue;
   outline-offset: 2px;
+}
+
+.app-bar :focus-visible {
+  outline-color: #6fb3ff;
 }

@@ -1,0 +1,43 @@
+"""Watches for new alarms and explains them, one after the other."""
+
+import logging
+import os
+import time
+
+import httpx
+
+from plenum_agent.clients import ChatModel, PlenumApi
+from plenum_agent.investigator import Investigator
+
+log = logging.getLogger("plenum_agent")
+
+
+def main() -> None:
+    """Run until the process is stopped."""
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    api = PlenumApi(
+        httpx.Client(base_url=os.environ["PLENUM_URL"], timeout=30),
+        os.environ["PLENUM_EMAIL"],
+        os.environ["PLENUM_PASSWORD"],
+    )
+    headers = {"Authorization": f"Bearer {os.environ['MODEL_KEY']}"} if os.environ.get("MODEL_KEY") else {}
+    model = ChatModel(
+        httpx.Client(base_url=os.environ["MODEL_URL"], headers=headers, timeout=300), os.environ.get("MODEL_NAME", "")
+    )
+    investigator = Investigator(model, api)
+    while True:
+        try:
+            for alarm in api.undiagnosed_alarms():
+                started = time.monotonic()
+                finding = investigator.diagnose(alarm)
+                api.save(alarm, finding)
+                log.info(
+                    "Alarm %s: %s (%s, %.0f s)", alarm.id, finding.cause, finding.source, time.monotonic() - started
+                )
+        except httpx.HTTPError as error:
+            log.warning("Trying again later: %s", error)
+        time.sleep(5)
+
+
+if __name__ == "__main__":
+    main()
