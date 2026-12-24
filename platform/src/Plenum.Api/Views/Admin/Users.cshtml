@@ -1,0 +1,73 @@
+@model UsersPage
+@{ ViewData["Title"] = "Users"; }
+
+<div class="panel table-responsive mb-4">
+    <table class="table align-middle mb-0">
+        <thead>
+            <tr><th scope="col">Name</th><th scope="col">E-mail</th><th scope="col">Role</th><th scope="col">Access</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var user in Model.Users)
+            {
+                var self = user.Email == User.EmailAddress();
+                <tr>
+                    <th scope="row">@user.Name</th>
+                    <td>@user.Email</td>
+                    <td>
+                        @if (self)
+                        {
+                            <span>@user.Role (you)</span>
+                        }
+                        else
+                        {
+                            <form method="post" asp-action="ChangeRole" asp-route-userId="@user.UserId" class="d-flex gap-2">
+                                <select name="role" class="form-select form-select-sm w-auto" aria-label="Role of @user.Name">
+                                    @foreach (var role in Roles.All)
+                                    {
+                                        <option selected="@(role == user.Role)">@role</option>
+                                    }
+                                </select>
+                                <button class="btn btn-sm btn-outline-primary" aria-label="Change the role of @user.Name">Change</button>
+                            </form>
+                        }
+                    </td>
+                    <td>
+                        @if (!self)
+                        {
+                            <form method="post" asp-action="ChangeAccess" asp-route-userId="@user.UserId">
+                                <input type="hidden" name="disabled" value="@(user.Disabled ? "false" : "true")" />
+                                <button class="btn btn-sm @(user.Disabled ? "btn-outline-success" : "btn-outline-danger")">@(user.Disabled ? "Enable" : "Disable")<span class="visually-hidden"> @user.Name</span></button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<section class="panel" aria-labelledby="add">
+    <h2 class="h5" id="add">Add a user</h2>
+    <form method="post" asp-action="AddUser" class="row g-3" novalidate>
+        <div class="col-md-6">
+            <label asp-for="Form.Email" class="form-label">E-mail</label>
+            <input asp-for="Form.Email" class="form-control" autocomplete="off" aria-describedby="email-error" />
+            <span asp-validation-for="Form.Email" class="text-danger" id="email-error"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Form.Name" class="form-label">Name</label>
+            <input asp-for="Form.Name" class="form-control" autocomplete="off" aria-describedby="name-error" />
+            <span asp-validation-for="Form.Name" class="text-danger" id="name-error"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Form.Role" class="form-label">Role</label>
+            <select asp-for="Form.Role" asp-items="@(new SelectList(Roles.All))" class="form-select"></select>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Form.Password" class="form-label">First password</label>
+            <input asp-for="Form.Password" class="form-control" autocomplete="new-password" aria-describedby="password-error" />
+            <span asp-validation-for="Form.Password" class="text-danger" id="password-error"></span>
+        </div>
+        <div class="col-12"><button class="btn btn-primary">Add user</button></div>
+    </form>
+</section>

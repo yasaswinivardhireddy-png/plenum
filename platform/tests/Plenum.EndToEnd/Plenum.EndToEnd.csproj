@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <NoWarn>$(NoWarn);CA1707;CA1861;CA1515</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <ProjectReference Include="../../src/Plenum.Api/Plenum.Api.csproj" />
+    <PackageReference Include="BACnet" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+</Project>

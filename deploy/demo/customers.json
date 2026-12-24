@@ -1,0 +1,46 @@
+[
+  {
+    "tenantId": "meridian",
+    "name": "Meridian Business Parks",
+    "sites": [
+      {
+        "name": "Meridian Tower A",
+        "city": "Bengaluru",
+        "gatewayId": "gw-meridian-tower-a",
+        "zones": [
+          { "controller": 1001, "name": "Reception", "floor": "Ground floor" },
+          { "controller": 1002, "name": "Cafeteria", "floor": "Ground floor" },
+          { "controller": 1003, "name": "Open office east", "floor": "Floor 1" },
+          { "controller": 1004, "name": "Open office west", "floor": "Floor 1" },
+          { "controller": 1005, "name": "Board room", "floor": "Floor 2" }
+        ]
+      }
+    ],
+    "users": [
+      { "email": "viewer@meridian.example", "name": "Vikram Rao", "role": "Viewer" },
+      { "email": "operator@meridian.example", "name": "Olivia Fernandes", "role": "Operator" },
+      { "email": "admin@meridian.example", "name": "Asha Menon", "role": "Admin" },
+      { "email": "agent@meridian.example", "name": "Diagnosis agent", "role": "Agent" }
+    ]
+  },
+  {
+    "tenantId": "lakeside",
+    "name": "Lakeside Hospitals",
+    "sites": [
+      {
+        "name": "Lakeside Main Hospital",
+        "city": "Chennai",
+        "gatewayId": "gw-lakeside-main",
+        "zones": [
+          { "controller": 2001, "name": "Waiting area", "floor": "Ground floor" },
+          { "controller": 2002, "name": "Ward 3", "floor": "Floor 3" }
+        ]
+      }
+    ],
+    "users": [
+      { "email": "operator@lakeside.example", "name": "Omar Haddad", "role": "Operator" },
+      { "email": "admin@lakeside.example", "name": "Anita Pillai", "role": "Admin" },
+      { "email": "agent@lakeside.example", "name": "Diagnosis agent", "role": "Agent" }
+    ]
+  }
+]

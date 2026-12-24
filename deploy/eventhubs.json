@@ -1,0 +1,14 @@
+{
+  "UserConfig": {
+    "NamespaceConfig": [
+      {
+        "Type": "EventHub",
+        "Name": "emulatorNs1",
+        "Entities": [
+          { "Name": "telemetry", "PartitionCount": "4", "ConsumerGroups": [{ "Name": "ingest" }] }
+        ]
+      }
+    ],
+    "LoggingConfig": { "Type": "File" }
+  }
+}

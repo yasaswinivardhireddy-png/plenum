@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  firmware:
+    name: Firmware (C++, FreeRTOS)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build clang
+      - name: Tests with address and undefined behaviour checks
+        run: |
+          cmake -S firmware -B out/checked -G Ninja -DPLENUM_SANITIZE=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build out/checked
+          ctest --test-dir out/checked --output-on-failure
+      - name: Fuzz the BACnet parser for two minutes
+        run: |
+          cmake -S firmware -B out/fuzz -G Ninja -DPLENUM_FUZZ=ON -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build out/fuzz
+          mkdir -p corpus && out/fuzz/fuzz-bacnet -max_total_time=120 -max_len=1500 -print_final_stats=1 corpus 2>&1 | tail -n 12
+
+  platform:
+    name: Platform (.NET)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2025-latest
+        env: { ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: Only-For-This-Test-1 }
+        ports: ["1433:1433"]
+      mongo:
+        image: mongo:8
+        ports: ["27017:27017"]
+      azurite:
+        image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+        ports: ["10000:10000", "10001:10001", "10002:10002"]
+    env:
+      PLENUM_TEST_SQL: Server=localhost;User ID=sa;Password=Only-For-This-Test-1;TrustServerCertificate=true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: platform/global.json }
+      - name: Build the controller for the gateway tests
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build
+          cmake -S firmware -B out/firmware -G Ninja -DPLENUM_NO_TESTS=ON && cmake --build out/firmware
+          echo "PLENUM_CONTROLLER=$PWD/out/firmware/plenum-controller" >> "$GITHUB_ENV"
+      - run: dotnet build -c Release Plenum.slnx
+        working-directory: platform
+      - name: Test
+        run: dotnet test -c Release --no-build --project tests/Plenum.Tests --output detailed
+        working-directory: platform
+      - name: Packages with known weaknesses
+        run: dotnet list Plenum.slnx package --vulnerable --include-transitive | tee /tmp/audit && ! grep -q "has the following vulnerable packages" /tmp/audit
+        working-directory: platform
+
+  stack:
+    name: Whole platform in containers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: platform/global.json }
+      - name: Start
+        run: |
+          ./deploy/init.sh && grep DEMO_PASSWORD .env >> "$GITHUB_ENV"
+          docker compose up --build --detach
+      - name: End-to-end tests
+        run: dotnet run -c Release --project tests/Plenum.EndToEnd -- -showLiveOutput
+        working-directory: platform
+        env: { PLENUM_RESULTS: /tmp/results.jsonl }
+      - name: Load test
+        run: |
+          set -a && . ./.env && set +a
+          export BENCH_SQL="Server=127.0.0.1,14330;Database=Plenum;User ID=sa;Password=$SQL_ADMIN_PASSWORD;TrustServerCertificate=true"
+          export BENCH_MONGO="mongodb://plenum:$DOCUMENTDB_PASSWORD@127.0.0.1:10260/?tls=true&tlsAllowInvalidCertificates=true"
+          export BENCH_STORAGE="UseDevelopmentStorage=true"
+          export BENCH_EVENTHUB="Endpoint=sb://127.0.0.1;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
+          dotnet build -c Release platform/bench/Plenum.Bench
+          for options in "--rounds 300" "--rounds 300 --crashes 5"; do
+            dotnet run -c Release --no-build --project platform/bench/Plenum.Bench -- $options | tee -a /tmp/results.jsonl
+          done
+      - name: Results
+        if: always()
+        run: cat /tmp/results.jsonl >> "$GITHUB_STEP_SUMMARY"; cat /tmp/results.jsonl
+      - name: Logs
+        if: failure()
+        run: docker compose ps --all; docker compose logs --no-color --tail 150

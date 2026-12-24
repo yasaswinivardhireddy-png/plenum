@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Plenum</title>
+    <link rel="stylesheet" href="~/theme/plenum.css" />
+</head>
+<body>
+    <header class="app-bar">
+        <nav class="navbar navbar-expand container-xl px-3" aria-label="Main">
+            <a class="navbar-brand" href="/">Plenum</a>
+            <ul class="navbar-nav me-auto flex-wrap">
+                <li class="nav-item"><a class="nav-link" href="/">Dashboard</a></li>
+                @foreach (var (action, label) in new[] { ("Users", "Users"), ("Audit", "Audit log") })
+                {
+                    var here = (string?)ViewContext.RouteData.Values["action"] == action;
+                    <li class="nav-item"><a class="nav-link @(here ? "active" : "")" aria-current="@(here ? "page" : null)" asp-action="@action">@label</a></li>
+                }
+            </ul>
+            <span class="d-none d-md-inline">@User.Identity!.Name, @User.FindFirst(PlenumClaims.TenantName)!.Value</span>
+        </nav>
+    </header>
+    <main class="container-xl px-3 py-4">
+        <h1 class="h3 mb-3">@ViewData["Title"]</h1>
+        @if (TempData["Done"] is string done)
+        {
+            <p class="alert alert-success" role="status">@done</p>
+        }
+        @if (TempData["Problem"] is string problem)
+        {
+            <p class="alert alert-danger" role="alert">@problem</p>
+        }
+        @RenderBody()
+    </main>
+</body>
+</html>

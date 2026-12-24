@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Plenum.Api/Plenum.Api.csproj" />
+    <Project Path="src/Plenum.Contracts/Plenum.Contracts.csproj" />
+    <Project Path="src/Plenum.Data/Plenum.Data.csproj" />
+    <Project Path="src/Plenum.DevHub/Plenum.DevHub.csproj" />
+    <Project Path="src/Plenum.Edge/Plenum.Edge.csproj" />
+    <Project Path="src/Plenum.Ingest/Plenum.Ingest.csproj" />
+  </Folder>
+  <Folder Name="/bench/">
+    <Project Path="bench/Plenum.Bench/Plenum.Bench.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Plenum.EndToEnd/Plenum.EndToEnd.csproj" />
+    <Project Path="tests/Plenum.Tests/Plenum.Tests.csproj" />
+  </Folder>
+</Solution>

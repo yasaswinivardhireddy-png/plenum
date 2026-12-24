@@ -1,0 +1,15 @@
+{
+  "name": "plenum-styles",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The shared SCSS theme, compiled once for the server-rendered pages.",
+  "scripts": {
+    "build": "sass --load-path=node_modules --no-source-map --style=compressed --quiet-deps --silence-deprecation=import plenum.scss dist/plenum.css"
+  },
+  "dependencies": {
+    "bootstrap": "^5.3.9"
+  },
+  "devDependencies": {
+    "sass": "^1.109.0"
+  }
+}

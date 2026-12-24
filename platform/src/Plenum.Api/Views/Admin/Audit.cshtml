@@ -1,0 +1,27 @@
+@model AuditPage
+@{ ViewData["Title"] = "Audit log"; }
+
+<p>Who changed what, newest first. Entries cannot be changed or deleted, not even by a database administrator.</p>
+<div class="panel table-responsive">
+    <table class="table table-sm mb-0">
+        <thead>
+            <tr><th scope="col">Time (UTC)</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">What</th><th scope="col">Details</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var entry in Model.Entries)
+            {
+                <tr>
+                    <td class="numeric text-nowrap">@entry.At.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)</td>
+                    <td>@entry.Actor</td>
+                    <td>@entry.Action</td>
+                    <td>@entry.Target</td>
+                    <td>@entry.Detail</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+@if (Model.Next is not null)
+{
+    <a class="btn btn-outline-primary mt-3" asp-action="Audit" asp-route-before="@Model.Next">Show older entries</a>
+}
