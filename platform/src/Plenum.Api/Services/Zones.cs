@@ -9,6 +9,9 @@ public sealed class LiveOptions
 {
     /// <summary>A zone or gateway without news for this long is shown as offline.</summary>
     public TimeSpan OfflineAfter { get; set; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>How often open dashboards are checked for users who have been disabled or changed.</summary>
+    public TimeSpan CheckAccountsEvery { get; set; } = TimeSpan.FromSeconds(15);
 }
 
 /// <summary>Combines what SQL Server knows about zones with their current state.</summary>

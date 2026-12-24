@@ -1,41 +1,42 @@
 using System.Collections.Concurrent;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Plenum.Api.Security;
 using Plenum.Api.Services;
 using Plenum.Data;
 
 namespace Plenum.Api.Live;
 
-/// <summary>Counts the open dashboards of each tenant. Nothing is looked up for a tenant that nobody is watching.</summary>
+/// <summary>The open dashboards. Nothing is looked up for a tenant that nobody is watching.</summary>
 public sealed class Audience
 {
-    private readonly ConcurrentDictionary<string, int> watching = new();
+    private readonly ConcurrentDictionary<string, HubCallerContext> connections = new();
 
-    public IEnumerable<string> Tenants => watching.Where(entry => entry.Value > 0).Select(entry => entry.Key);
-    public void Add(string tenantId, int change) => watching.AddOrUpdate(tenantId, Math.Max(0, change), (_, count) => Math.Max(0, count + change));
+    public ICollection<HubCallerContext> Connections => connections.Values;
+    public IEnumerable<string> Tenants => connections.Values.Select(TenantOf).Distinct();
+    public static string TenantOf(HubCallerContext connection) => connection.User!.FindFirst(PlenumClaims.Tenant)!.Value;
+    public void Add(HubCallerContext connection) => connections[connection.ConnectionId] = connection;
+    public void Remove(HubCallerContext connection) => connections.TryRemove(connection.ConnectionId, out _);
 }
 
 public sealed class LiveHub(Audience audience) : Hub
 {
-    private string TenantId => Context.User!.FindFirst(PlenumClaims.Tenant)!.Value;
-
     public override async Task OnConnectedAsync()
     {
-        await Groups.AddToGroupAsync(Context.ConnectionId, TenantId);
-        audience.Add(TenantId, 1);
+        await Groups.AddToGroupAsync(Context.ConnectionId, Audience.TenantOf(Context));
+        audience.Add(Context);
     }
 
     public override Task OnDisconnectedAsync(Exception? exception)
     {
-        audience.Add(TenantId, -1);
+        audience.Remove(Context);
         return Task.CompletedTask;
     }
 }
-
 /// <summary>Sends changed zones and alarms to the open dashboards, once per second at most.</summary>
-public sealed partial class LivePublisher(IServiceScopeFactory scopes, IHubContext<LiveHub> hub, Audience audience, TimeProvider clock, ILogger<LivePublisher> log)
-    : BackgroundService
+public sealed partial class LivePublisher(IServiceScopeFactory scopes, IHubContext<LiveHub> hub, Audience audience, AccountCheck accounts,
+    IOptions<LiveOptions> options, TimeProvider clock, ILogger<LivePublisher> log) : BackgroundService
 {
     // The clocks of the services differ a little, so every look goes back two seconds. What was sent already is skipped.
     private static readonly TimeSpan Overlap = TimeSpan.FromSeconds(2);
@@ -43,9 +44,15 @@ public sealed partial class LivePublisher(IServiceScopeFactory scopes, IHubConte
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        var lastCheck = clock.GetUtcNow();
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1), clock);
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
+            if (clock.GetUtcNow() - lastCheck >= options.Value.CheckAccountsEvery)
+            {
+                lastCheck = clock.GetUtcNow();
+                await CloseEndedAccountsAsync(stoppingToken);
+            }
             foreach (var tenantId in audience.Tenants)
             {
                 try
@@ -59,6 +66,22 @@ public sealed partial class LivePublisher(IServiceScopeFactory scopes, IHubConte
             }
             var old = clock.GetUtcNow() - Overlap * 5;
             foreach (var item in sent.Where(entry => entry.Value < old).Select(entry => entry.Key).ToList()) sent.Remove(item);
+        }
+    }
+
+    // An open connection is not a request, so nobody else would notice that its user has been disabled.
+    private async Task CloseEndedAccountsAsync(CancellationToken stop)
+    {
+        foreach (var connection in audience.Connections)
+        {
+            try
+            {
+                if (!await accounts.IsCurrentAsync(connection.User!, stop)) connection.Abort();
+            }
+            catch (Exception e) when (!stop.IsCancellationRequested)
+            {
+                LogFailed(e, Audience.TenantOf(connection));
+            }
         }
     }
 

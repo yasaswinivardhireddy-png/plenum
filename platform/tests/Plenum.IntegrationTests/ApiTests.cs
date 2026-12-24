@@ -6,10 +6,11 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 using Plenum.Api;
+using Plenum.Api.Security;
 using Plenum.Contracts;
 using Plenum.Data;
 
-namespace Plenum.Tests;
+namespace Plenum.IntegrationTests;
 
 public sealed class ApiTests(Platform platform)
 {
@@ -303,13 +304,31 @@ public sealed class ApiTests(Platform platform)
         await using var northHub = await ConnectAsync(platform.North, north);
         await using var southHub = await ConnectAsync(platform.South, south);
 
-        for (var i = 0; i < 20 && north.IsEmpty; i++)
+        for (var i = 0; i < 20 && !north.Any(zone => zone.Id == zoneId); i++)
         {
             await platform.Ingest.HandleAsync([Platform.Message(Platform.Gateway(platform.North), Platform.Reading(controller, DateTimeOffset.UtcNow, 22 + i * 0.1))], Stop);
             await Task.Delay(500, Stop);
         }
         Assert.Contains(north, zone => zone.Id == zoneId && zone.Online);
         Assert.DoesNotContain(south, zone => zone.Id == zoneId);
+    }
+
+    [Fact]
+    public async Task Ends_the_live_connection_of_a_disabled_user()
+    {
+        var west = $"west-{Guid.NewGuid():N}"[..12];
+        await Setup.OnboardAsync(platform.SqlOwner, Platform.Customer(west), Platform.Password);
+        await using var hub = await ConnectAsync(west, new());
+        var closed = new TaskCompletionSource();
+        hub.Closed += _ =>
+        {
+            closed.TrySetResult();
+            return Task.CompletedTask;
+        };
+        await using var connection = await Sql.OpenAsync(platform.SqlService, west, Stop);
+        await using var disable = Sql.Command(connection, "UPDATE dbo.Users SET Disabled = 1;");
+        await disable.ExecuteNonQueryAsync(Stop);
+        await closed.Task.WaitAsync(AccountCheck.CacheTime + TimeSpan.FromSeconds(10), Stop);
     }
 
     [Fact]

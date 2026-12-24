@@ -16,7 +16,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Plenum.Contracts;
 
-namespace Plenum.Tests;
+namespace Plenum.UnitTests;
 
 public sealed class MessageBodyTests
 {

@@ -5,7 +5,7 @@ using Edge::Plenum.Edge;
 using Microsoft.Extensions.Options;
 using Plenum.Contracts;
 
-namespace Plenum.Tests;
+namespace Plenum.UnitTests;
 
 /// <summary>The gateway and the real controller firmware, talking BACnet/IP to each other.</summary>
 public sealed class BuildingNetworkTests : IDisposable

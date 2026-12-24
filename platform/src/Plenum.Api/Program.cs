@@ -162,6 +162,13 @@ app.Use((context, next) =>
     }
     return next();
 });
+app.Use((context, next) =>
+{
+    // The links of the portal are relative, so its address has to end with a slash.
+    if (context.Request.Path != "/workorders") return next();
+    context.Response.Redirect("/workorders/");
+    return Task.CompletedTask;
+});
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseRouting();
@@ -173,7 +180,7 @@ app.MapHealthChecks("/healthz", new() { Predicate = _ => false }).AllowAnonymous
 app.MapHealthChecks("/readyz").AllowAnonymous();
 if (app.Environment.IsDevelopment()) app.MapOpenApi().AllowAnonymous();
 app.MapControllers();
-app.MapHub<LiveHub>("/hubs/live");
+app.MapHub<LiveHub>("/hubs/live", options => options.CloseOnAuthenticationExpiration = true);
 if (configuration["WorkOrders:Address"] is { Length: > 0 }) app.MapReverseProxy();
 app.Map("/api/{**rest}", () => Results.Problem(statusCode: StatusCodes.Status404NotFound));
 app.MapFallbackToFile("/console/{**path:nonfile}", "console/index.html").AllowAnonymous();

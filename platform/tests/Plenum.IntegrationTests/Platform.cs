@@ -19,9 +19,9 @@ using Plenum.Api.Services;
 using Plenum.Contracts;
 using Plenum.Data;
 
-[assembly: AssemblyFixture(typeof(Plenum.Tests.Platform))]
+[assembly: AssemblyFixture(typeof(Plenum.IntegrationTests.Platform))]
 
-namespace Plenum.Tests;
+namespace Plenum.IntegrationTests;
 
 /// <summary>
 /// The API with real databases: SQL Server, MongoDB and Azure Storage. Only the devices and the work-order system are
@@ -81,6 +81,7 @@ public sealed class Platform : IAsyncLifetime
             .UseEnvironment("Development")
             .UseSetting("ConnectionStrings:Sql", SqlService)
             .UseSetting("Auth:SigningKey", Convert.ToBase64String(Enumerable.Repeat((byte)7, 32).ToArray()))
+            .UseSetting("Live:CheckAccountsEvery", "00:00:01")
             .UseSetting("RateLimits:SignInsPerMinute", "1000")
             .UseSetting("RateLimits:RequestsPerSecond", "10000")
             .ConfigureTestServices(services => services
@@ -124,7 +125,8 @@ public sealed class Platform : IAsyncLifetime
     /// <summary>Raises a real "too warm" alarm by sending the readings that cause it.</summary>
     public async Task<AlarmView> RaiseAlarmAsync(string tenant, int zoneId, uint controller)
     {
-        var start = DateTimeOffset.UtcNow.AddMinutes(-12);
+        // The last reading is from now. An older one would count as offline when another test checks for silent zones.
+        var start = DateTimeOffset.UtcNow.AddMinutes(-11);
         await Ingest.HandleAsync([Message(Gateway(tenant), [.. Enumerable.Range(0, 12).Select(minute => Reading(controller, start.AddMinutes(minute), 27))])], default);
         using var client = await AsAsync(tenant, Roles.Viewer);
         return Assert.Single((await client.GetFromJsonAsync<AlarmPage>($"/api/v1/alarms?zoneId={zoneId}"))!.Items);

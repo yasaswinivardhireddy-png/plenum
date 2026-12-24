@@ -6,7 +6,7 @@ using Microsoft.Data.SqlClient;
 using Plenum.Api;
 using Plenum.Data;
 
-namespace Plenum.Tests;
+namespace Plenum.IntegrationTests;
 
 public sealed class IngestTests(Platform platform)
 {

@@ -61,8 +61,11 @@ jobs:
           echo "PLENUM_CONTROLLER=$PWD/out/firmware/plenum-controller" >> "$GITHUB_ENV"
       - run: dotnet build -c Release Plenum.slnx
         working-directory: platform
-      - name: Test
-        run: dotnet test -c Release --no-build --project tests/Plenum.Tests --output detailed
+      - name: Unit tests
+        run: dotnet test -c Release --no-build --project tests/Plenum.UnitTests
+        working-directory: platform
+      - name: Integration tests
+        run: dotnet test -c Release --no-build --project tests/Plenum.IntegrationTests
         working-directory: platform
       - name: Packages with known weaknesses
         run: dotnet list Plenum.slnx package --vulnerable --include-transitive | tee /tmp/audit && ! grep -q "has the following vulnerable packages" /tmp/audit
@@ -97,6 +100,15 @@ jobs:
       - run: msbuild legacy\WorkOrders\WorkOrders.csproj -p:Configuration=Release -v:minimal
       - run: dotnet test WorkOrders.Tests --logger "console;verbosity=normal"
         working-directory: legacy
+
+  jenkins:
+    name: Jenkinsfile on a real Jenkins
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 } # Jenkins cannot fetch from a shallow clone.
+      - run: bash deploy/jenkins/run.sh
 
   stack:
     name: Whole platform in containers

@@ -5,12 +5,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Using Include="Xunit" />
-    <ProjectReference Include="../../src/Plenum.Api/Plenum.Api.csproj" />
     <ProjectReference Include="../../src/Plenum.DevHub/Plenum.DevHub.csproj" Aliases="DevHub" />
     <ProjectReference Include="../../src/Plenum.Edge/Plenum.Edge.csproj" Aliases="Edge" />
     <ProjectReference Include="../../src/Plenum.Ingest/Plenum.Ingest.csproj" Aliases="Ingest" />
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
-    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
 </Project>

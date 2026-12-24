@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using Plenum.Api;
 using Plenum.Data;
 
-namespace Plenum.Tests;
+namespace Plenum.IntegrationTests;
 
 /// <summary>The server-rendered pages, used the way a browser uses them: with a cookie and forms.</summary>
 public sealed partial class AdminPageTests(Platform platform)

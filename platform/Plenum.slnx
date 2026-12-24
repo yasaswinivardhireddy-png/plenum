@@ -12,6 +12,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Plenum.EndToEnd/Plenum.EndToEnd.csproj" />
-    <Project Path="tests/Plenum.Tests/Plenum.Tests.csproj" />
+    <Project Path="tests/Plenum.IntegrationTests/Plenum.IntegrationTests.csproj" />
+    <Project Path="tests/Plenum.UnitTests/Plenum.UnitTests.csproj" />
   </Folder>
 </Solution>

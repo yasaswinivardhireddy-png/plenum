@@ -8,6 +8,6 @@
     <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="Plenum.Tests" />
+    <InternalsVisibleTo Include="Plenum.UnitTests" />
   </ItemGroup>
 </Project>

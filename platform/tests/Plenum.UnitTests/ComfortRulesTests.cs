@@ -4,7 +4,7 @@ using Ingest::Plenum.Ingest;
 using Plenum.Contracts;
 using Plenum.Data;
 
-namespace Plenum.Tests;
+namespace Plenum.UnitTests;
 
 public class ComfortRulesTests
 {
