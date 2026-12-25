@@ -42,7 +42,7 @@ flowchart LR
 | | A service with a security hole reaches everything | Each container sees only what it needs, runs without rights, without a shell and with a read-only disk. The database login cannot change the rules | `DatabaseTests.The_services_cannot_change_the_rules` |
 | **6 Response** | Nobody notices | Silent equipment raises an alarm after a minute. Every change is in the audit log | `IngestTests.Raises_and_clears_an_alarm_for_a_silent_zone` |
 | **7 Availability** | One customer uses up the capacity | Request limits per tenant | `Program.cs` |
-| | The internet or a service fails | The gateway keeps a day of readings, controllers work on their own, repeated messages change nothing | `StackTests.An_internet_outage_and_a_crash_leave_no_gap_in_the_history` |
+| | The internet or a service fails | The gateway keeps a day of readings, controllers work on their own, repeated messages change nothing | `StackTests.An_internet_outage_leaves_no_gap_in_the_history`, CI job *Load test with crashes* |
 
 ## Known gaps
 

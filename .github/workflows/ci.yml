@@ -31,6 +31,7 @@ jobs:
         run: |
           cmake -S firmware -B out/fuzz -G Ninja -DPLENUM_FUZZ=ON -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=RelWithDebInfo
           cmake --build out/fuzz
+          set -o pipefail
           mkdir -p corpus && out/fuzz/fuzz-bacnet -max_total_time=120 -max_len=1500 -print_final_stats=1 corpus 2>&1 | tail -n 12
 
   platform:
@@ -68,7 +69,7 @@ jobs:
         run: dotnet test -c Release --no-build --project tests/Plenum.IntegrationTests
         working-directory: platform
       - name: Packages with known weaknesses
-        run: dotnet list Plenum.slnx package --vulnerable --include-transitive | tee /tmp/audit && ! grep -q "has the following vulnerable packages" /tmp/audit
+        run: set -o pipefail && dotnet list Plenum.slnx package --vulnerable --include-transitive | tee /tmp/audit && ! grep -q "has the following vulnerable packages" /tmp/audit
         working-directory: platform
 
   ui:
@@ -164,21 +165,22 @@ jobs:
         run: dotnet run -c Release --project tests/Plenum.EndToEnd -- -showLiveOutput
         working-directory: platform
         env: { PLENUM_RESULTS: /tmp/results.jsonl }
-      - name: Load test
-        if: ${{ !cancelled() }}
-        run: |
-          set -a && . ./.env && set +a
-          export BENCH_SQL="Server=127.0.0.1,14330;Database=Plenum;User ID=sa;Password=$SQL_ADMIN_PASSWORD;TrustServerCertificate=true"
-          export BENCH_MONGO="mongodb://plenum:$DOCUMENTDB_PASSWORD@127.0.0.1:10260/?tls=true&tlsInsecure=true"
-          export BENCH_STORAGE="UseDevelopmentStorage=true"
-          export BENCH_EVENTHUB="Endpoint=sb://127.0.0.1;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
-          dotnet build -c Release platform/bench/Plenum.Bench
-          for options in "--rounds 300" "--rounds 300 --crashes 5"; do
-            dotnet run -c Release --no-build --project platform/bench/Plenum.Bench -- $options | tee -a /tmp/results.jsonl
-          done
       - name: Results
         if: always()
         run: cat /tmp/results.jsonl >> "$GITHUB_STEP_SUMMARY"; cat /tmp/results.jsonl
       - name: Logs
         if: failure()
         run: tail -n 40 /tmp/agent.log; docker compose ps --all; docker compose logs --no-color --tail 150
+
+  load:
+    name: Load test with crashes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: platform/global.json }
+      - run: ./platform/bench/run.sh
+      - name: Logs
+        if: failure()
+        run: docker compose ps --all; docker compose logs --no-color --tail 100

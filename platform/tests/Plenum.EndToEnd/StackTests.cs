@@ -101,7 +101,7 @@ public sealed class StackTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task An_internet_outage_and_a_crash_leave_no_gap_in_the_history()
+    public async Task An_internet_outage_leaves_no_gap_in_the_history()
     {
         using var client = await SignInAsync("operator@lakeside.example");
         var zone = await UntilAsync(TimeSpan.FromSeconds(90), () => ZoneAsync(client, 2001), zone => zone.Online);
@@ -114,17 +114,12 @@ public sealed class StackTests(ITestOutputHelper output)
         await RunAsync("docker", "network connect plenum_uplink plenum-lakeside-gateway-1");
 
         await UntilAsync(TimeSpan.FromMinutes(3), () => ZoneAsync(client, 2001), zone => zone.Online);
-        for (var i = 0; i < 3; i++)
-        {
-            await CrashAsync("plenum-ingest-1");
-            await Task.Delay(TimeSpan.FromSeconds(12), Stop);
-        }
-        await UntilAsync(TimeSpan.FromMinutes(2), () => ZoneAsync(client, 2001), zone => zone.Online);
+        await Task.Delay(TimeSpan.FromSeconds(15), Stop);
 
         var to = DateTimeOffset.UtcNow.AddSeconds(-10);
         var history = await UntilAsync(TimeSpan.FromMinutes(1), () => HistoryAsync(client, zone.Id, from, to), points => points.Count > 0 && to - points[^1].At < TimeSpan.FromSeconds(PollSeconds * 2.5));
         var longestGap = history.Zip(history.Skip(1), (a, b) => (b.At - a.At).TotalSeconds).Max();
-        Report("outage_and_crashes", new { readings = history.Count, seconds = Math.Round((to - from).TotalSeconds), longestGapSeconds = Math.Round(longestGap, 1) });
+        Report("internet_outage", new { readings = history.Count, seconds = Math.Round((to - from).TotalSeconds), longestGapSeconds = Math.Round(longestGap, 1) });
         Assert.True(longestGap < PollSeconds * 2.5, $"There is a gap of {longestGap:0.0} s.");
         Assert.Equal(history.Count, history.Select(point => point.At).Distinct().Count());
         Assert.Equal(HttpStatusCode.OK, await ChangeSetpointAsync(client, zone.Id));
@@ -174,13 +169,6 @@ public sealed class StackTests(ITestOutputHelper output)
             if (condition(value)) return value;
             Assert.True(DateTime.UtcNow < end, $"Timed out after {timeout}. Last value: {JsonSerializer.Serialize(value)}");
         }
-    }
-
-    // Ends the process the hard way: no shutdown code runs. Docker then starts the container again.
-    private static async Task CrashAsync(string container)
-    {
-        var pid = (await RunAsync("docker", $"inspect -f {{{{.State.Pid}}}} {container}")).Trim();
-        await RunAsync("sudo", $"kill -9 {pid}");
     }
 
     private static async Task<string> RunAsync(string program, string arguments)

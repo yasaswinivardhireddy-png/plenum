@@ -29,6 +29,7 @@ jobs:
           curl -fsSL -o /tmp/model.gguf "https://huggingface.co/$MODEL"
       - name: Evaluate
         run: |
+          set -o pipefail
           pip install --quiet ./agent
           /tmp/llama/bin/llama-server -m /tmp/model.gguf --port 8080 -np 1 -c 4096 -t 4 --jinja --reasoning-budget 0 > /tmp/server.log 2>&1 &
           for _ in $(seq 60); do curl -fs http://localhost:8080/health > /dev/null && break; sleep 2; done

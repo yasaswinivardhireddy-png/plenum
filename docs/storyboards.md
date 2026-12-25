@@ -15,6 +15,8 @@ The last line of each names the test that plays the story, so that a story canno
 | 4 | *Confirmed by the controller in 60 ms* | Goes back to work | Reads the value back from the controller. The chart shows the new band |
 | 4b | *The gateway of this building is offline. Nothing was changed.* | Chooses *Retry* later | Sends the same change again under the same key, so it can never be applied twice |
 
+![The controller has confirmed the new setpoint](images/setpoint.png)
+
 Test: `StackTests.A_setpoint_travels_from_the_browser_to_the_controller_and_back`, `e2e/stories.spec.ts`
 
 ## 2. "We only hear about broken equipment when tenants complain"
@@ -27,6 +29,8 @@ Test: `StackTests.A_setpoint_travels_from_the_browser_to_the_controller_and_back
 | 2 | Under the alarm: *Reheat valve leaking, 70% confidence*, the readings that show it, and a proposal | Reads the evidence | The agent has looked at the readings and at the open work orders |
 | 3 | *Create a work order?* | Approves | Creates the work order in the maintenance system the company already has |
 | 4 | The work order number as a link | | The alarm ends by itself when the room is comfortable again |
+
+![An alarm with its probable cause, the evidence and a proposal](images/alarm.png)
 
 The agent can propose, but it cannot act. Test: `StackTests.Every_kind_of_fault_raises_an_alarm_and_the_repair_clears_it`,
 `ApiTests.Carries_out_an_approved_proposal_once_even_when_two_people_approve`, `e2e/stories.spec.ts`, `agent/tests`
@@ -41,6 +45,8 @@ The agent can propose, but it cannot act. Test: `StackTests.Every_kind_of_fault_
 | 2 | A name pattern and a preview: *Room 1 ... Room 12* | Confirms | Assigns them one after the other and shows the progress |
 | 3 | *11 assigned, 1 failed: this controller is already assigned* | Corrects and tries again | Keeps the 11 that worked |
 | 4 | The first temperatures | | Readings count from the moment of the assignment |
+
+![The commissioning console with six controllers](images/console.png)
 
 Test: `StackTests.A_new_controller_appears_and_can_be_assigned`, `e2e/stories.spec.ts`, `console/src`
 

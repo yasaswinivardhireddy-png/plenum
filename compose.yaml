@@ -153,7 +153,7 @@ services:
     networks: [cloud, public]
   azurite:
     image: mcr.microsoft.com/azure-storage/azurite:3.38.0
-    command: azurite --silent --skipApiVersionCheck --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0
+    command: azurite --silent --inMemoryPersistence --skipApiVersionCheck --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0
     ports: ["127.0.0.1:10000:10000", "127.0.0.1:10002:10002"]
     networks: [cloud, public]
   documentdb: # The open-source engine of Azure DocumentDB

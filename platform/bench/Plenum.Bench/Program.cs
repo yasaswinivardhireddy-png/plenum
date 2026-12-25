@@ -1,7 +1,7 @@
-// Load test of the ingest service. Sends the readings of a large customer as fast as the event stream takes them, may
-// kill the service again and again meanwhile, and then counts what has arrived.
+// Load test of the ingest service. Sends the readings of a large customer, kills the service again and again while it
+// works on them, and then counts what has arrived. Use run.sh, which starts everything this needs.
 //
-//   Plenum.Bench [--gateways 10] [--zones 100] [--rounds 300] [--crashes 0]
+//   Plenum.Bench [--gateways 10] [--zones 100] [--rounds 300] [--crashes 5]
 
 using System.Diagnostics;
 using System.Text.Json;
@@ -15,7 +15,7 @@ using Plenum.Data;
 
 int Option(string name, int fallback) => Array.IndexOf(args, name) is >= 0 and var at ? int.Parse(args[at + 1], null) : fallback;
 string Setting(string name) => Environment.GetEnvironmentVariable(name) ?? throw new InvalidOperationException($"Set {name}.");
-var (gateways, zones, rounds, crashes) = (Option("--gateways", 10), Option("--zones", 100), Option("--rounds", 300), Option("--crashes", 0));
+var (gateways, zones, rounds, crashes) = (Option("--gateways", 10), Option("--zones", 100), Option("--rounds", 300), Option("--crashes", 5));
 
 var tenant = $"load-{Guid.NewGuid():N}"[..12];
 var owner = Setting("BENCH_SQL");
@@ -29,13 +29,15 @@ await using (var rows = await list.ExecuteReaderAsync())
 
 var states = new StateStore(new MongoClient(Setting("BENCH_MONGO")).GetDatabase("plenum"));
 var telemetry = new TelemetryStore(new TableServiceClient(Setting("BENCH_STORAGE")));
-await using var producer = new EventHubProducerClient(Setting("BENCH_EVENTHUB"), "telemetry");
+// The emulator takes a while to start, and it accepts about 1 MB in 10 seconds.
+await using var producer = new EventHubProducerClient(Setting("BENCH_EVENTHUB"), "telemetry",
+    new EventHubProducerClientOptions { RetryOptions = { MaximumRetries = 30, MaximumDelay = TimeSpan.FromSeconds(10) } });
 
 // Every round is a reading of every zone, two seconds apart, ending now.
 var last = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
 var first = last.AddSeconds(-2 * (rounds - 1));
+var readings = gateways * zones * rounds;
 long messageBytes = 0;
-var started = Stopwatch.GetTimestamp();
 var killer = CrashAsync();
 await Parallel.ForEachAsync(Enumerable.Range(1, gateways), async (gateway, stop) =>
 {
@@ -53,16 +55,10 @@ await Parallel.ForEachAsync(Enumerable.Range(1, gateways), async (gateway, stop)
         await producer.SendAsync(events, new SendEventOptions { PartitionKey = name }, stop);
     }
 });
-var sent = Stopwatch.GetElapsedTime(started);
 
-for (var deadline = DateTime.UtcNow.AddMinutes(20); ; await Task.Delay(500))
-{
-    var current = await states.ZonesAsync(tenant, assigned.Values.Select(row => row.Zone), default);
-    if (current.Count == assigned.Count && current.All(zone => zone.At == last)) break;
-    if (DateTime.UtcNow > deadline) throw new TimeoutException($"Only {current.Count(zone => zone.At == last)} of {assigned.Count} zones are up to date.");
-}
-var stored = Stopwatch.GetElapsedTime(started);
-var kills = await killer;
+for (var deadline = DateTime.UtcNow.AddMinutes(15); await ProgressAsync() < readings; await Task.Delay(500))
+    if (DateTime.UtcNow > deadline) throw new TimeoutException("The service has not caught up.");
+var crashedAfter = await killer;
 
 var (missing, repeated) = (0, 0);
 await Parallel.ForEachAsync(assigned.Values, new ParallelOptions { MaxDegreeOfParallelism = 8 }, async (row, stop) =>
@@ -72,33 +68,28 @@ await Parallel.ForEachAsync(assigned.Values, new ParallelOptions { MaxDegreeOfPa
     Interlocked.Add(ref missing, Enumerable.Range(0, rounds).Count(round => !distinct.Contains(first.AddSeconds(2 * round))));
     Interlocked.Add(ref repeated, times.Count - distinct.Count);
 });
-var readings = gateways * zones * rounds;
 Console.WriteLine(JsonSerializer.Serialize(new
 {
-    readings, messages = gateways * rounds, bytesPerReading = Math.Round((double)messageBytes / readings, 1), crashes = kills,
-    sendSeconds = Math.Round(sent.TotalSeconds, 1), storeSeconds = Math.Round(stored.TotalSeconds, 1),
-    readingsPerSecond = Math.Round(readings / stored.TotalSeconds), missing, repeated,
+    readings, messages = gateways * rounds, bytesPerReading = Math.Round((double)messageBytes / readings, 1), crashedAfter, missing, repeated,
 }));
-return missing + repeated == 0 && kills == crashes ? 0 : 1;
+return missing + repeated == 0 ? 0 : 1;
 
-// Kills the process without a chance to finish anything. Docker starts it again.
-async Task<int> CrashAsync()
+// How many readings the service has worked through. It takes those of a zone one after the other.
+async Task<int> ProgressAsync() =>
+    (await states.ZonesAsync(tenant, assigned.Values.Select(row => row.Zone), default)).Sum(zone => (int)(zone.At - first).TotalSeconds / 2 + 1);
+
+// Kills the service again and again, evenly spread over its work. It gets no chance to finish anything. Docker starts it again.
+async Task<List<int>> CrashAsync()
 {
-    var done = 0;
-    for (; done < crashes; done++)
+    var crashedAfter = new List<int>();
+    while (crashedAfter.Count < crashes)
     {
-        await Task.Delay(TimeSpan.FromSeconds(4));
-        var pid = await RunAsync("docker", "inspect -f {{.State.Pid}} plenum-ingest-1");
-        if (pid.Trim() == "0") { done--; continue; }
-        await RunAsync("sudo", $"kill -9 {pid.Trim()}");
+        await Task.Delay(250);
+        var progress = await ProgressAsync();
+        if (progress <= readings / (crashes + 1) * (crashedAfter.Count + 1)) continue;
+        using var kill = Process.Start("sudo", "pkill -9 -f [P]lenum.Ingest.dll");  // The brackets keep pkill from finding itself.
+        await kill.WaitForExitAsync();
+        if (kill.ExitCode == 0) crashedAfter.Add(progress);
     }
-    return done;
-}
-
-static async Task<string> RunAsync(string program, string arguments)
-{
-    using var process = Process.Start(new ProcessStartInfo(program, arguments) { RedirectStandardOutput = true })!;
-    var text = await process.StandardOutput.ReadToEndAsync();
-    await process.WaitForExitAsync();
-    return text;
+    return crashedAfter;
 }
