@@ -19,7 +19,19 @@ and proposes what to do. A person decides.
 
 ## Results
 
-Measurements of the whole platform run in CI. The numbers follow here.
+CI measures these with every part in a container, all on one machine with 4 processor cores.
+
+| | |
+|---|---|
+| Readings lost or stored twice when the ingest service is killed 5 times in the middle of its work | **0 of 300,000** |
+| Time for a setpoint from the API to the room controller and back | 97 ms (median), 165 ms (95th percentile) |
+| Gap in the history after half a minute without internet | none |
+| Causes of alarms that the agent finds | 82 of 84, fixed rules alone 72 |
+| Random packets that the BACnet parser survives | 47 million |
+| Time until a broken part raises an alarm | 17 to 41 minutes of building time, 15 of them to avoid false alarms |
+
+There is no throughput in this list, because the Event Hubs emulator
+[throttles](https://github.com/Azure/azure-event-hubs-emulator-installer/issues/79) everybody who uses it.
 
 ## How it works
 
@@ -58,7 +70,8 @@ flowchart LR
 **A message may arrive twice, but it counts once.** The gateway deletes a message only after IoT Hub has confirmed it, and
 the ingest service moves its checkpoint only after everything is stored. After a crash, some messages therefore come
 again. Every write can be repeated without changing the result: a reading has its time in its key, an older state never
-replaces a newer one, and an alarm carries the time of the reading that raised it.
+replaces a newer one, and an alarm carries the time of the reading that raised it. The [load test](platform/bench) kills
+the service five times to prove this. When I swapped storing and confirming, it failed, so it would notice.
 
 **The database keeps the customers apart.** SQL Server gets the tenant once per connection, read-only, and filters every
 query by it. A query without a `WHERE` clause still returns one customer's rows. The tests try all of this from outside.
@@ -107,6 +120,7 @@ dotnet test --project tests/Plenum.UnitTests          # in platform
 npm test                                              # in web and in console
 pytest                                                # in agent
 dotnet test WorkOrders.Tests                          # in legacy, on Windows
+./platform/bench/run.sh                               # load test with crashes, needs Docker on Linux
 ```
 
 ## Limits
