@@ -1,0 +1,11 @@
+<dialog #dialog appModal aria-labelledby="dialog-title" aria-describedby="dialog-text" (close)="closed()">
+  <h2 id="dialog-title" class="h5">Unassign {{ controller().name }}?</h2>
+  <p id="dialog-text">
+    This removes the zone “{{ controller().zoneName }}” (floor: {{ controller().floor }}). The controller stays in the
+    list, and you can assign it again.
+  </p>
+  <div class="dialog-buttons">
+    <button type="button" class="btn btn-outline-secondary" (click)="dialog.close()">Cancel</button>
+    <button type="button" class="btn btn-danger" (click)="confirm(dialog)">Unassign</button>
+  </div>
+</dialog>

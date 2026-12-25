@@ -1,0 +1,34 @@
+<section class="panel mb-3" aria-labelledby="bulk-title">
+  @let failed = progress().failed;
+  <h2 #heading id="bulk-title" class="h5" tabindex="-1">Assign several controllers</h2>
+  <label for="bulk-progress">{{ progress().saved }} of {{ progress().total }} saved</label>
+  <progress id="bulk-progress" [value]="progress().saved + failed.length" [max]="progress().total"></progress>
+  <p role="status">
+    @if (progress().running) {
+      Saving one controller after the other. Keep this page open.
+    } @else if (failed.length === 0) {
+      All controllers are assigned.
+    } @else {
+      Not assigned: {{ failed.length }}. Try again, or close this message and assign them one by one.
+    }
+  </p>
+
+  @if (failed.length > 0) {
+    <ul>
+      @for (item of failed; track item.controller.id) {
+        <li>
+          <strong>{{ item.controller.name }} → {{ item.zoneName }}:</strong> {{ item.message }}
+        </li>
+      }
+    </ul>
+  }
+
+  @if (!progress().running) {
+    <div class="d-flex gap-2">
+      @if (failed.length > 0) {
+        <button type="button" class="btn btn-primary" (click)="retry()">Try again</button>
+      }
+      <button type="button" class="btn btn-outline-secondary" (click)="close()">Close</button>
+    </div>
+  }
+</section>

@@ -1,0 +1,59 @@
+<dialog #dialog appModal aria-labelledby="dialog-title" (close)="closed()">
+  <h2 id="dialog-title" class="h5">Assign selected controllers ({{ controllers().length }})</h2>
+
+  <form #element [formGroup]="form" (ngSubmit)="save(element, dialog)">
+    @let floorError = fieldError(form.controls.floor);
+    <label class="form-label" for="floor">Floor</label>
+    <input
+      id="floor"
+      class="form-control"
+      autocomplete="off"
+      formControlName="floor"
+      aria-required="true"
+      aria-describedby="floor-error"
+      [attr.aria-invalid]="floorError !== ''"
+    />
+    <p id="floor-error" class="field-error">{{ floorError }}</p>
+
+    @let patternError = fieldError(form.controls.pattern);
+    <label class="form-label" for="pattern">Name pattern</label>
+    <input
+      id="pattern"
+      class="form-control"
+      autocomplete="off"
+      formControlName="pattern"
+      aria-required="true"
+      aria-describedby="pattern-hint pattern-error"
+      [attr.aria-invalid]="patternError !== ''"
+    />
+    <span id="pattern-hint" class="detail">{{ patternHint }}</span>
+    <p id="pattern-error" class="field-error">{{ patternError }}</p>
+
+    @let numberError = fieldError(form.controls.firstNumber);
+    <label class="form-label" for="first-number">First number</label>
+    <input
+      id="first-number"
+      class="form-control"
+      type="number"
+      min="0"
+      autocomplete="off"
+      formControlName="firstNumber"
+      aria-required="true"
+      aria-describedby="first-number-error"
+      [attr.aria-invalid]="numberError !== ''"
+    />
+    <p id="first-number-error" class="field-error">{{ numberError }}</p>
+
+    <h3 id="preview-title" class="h6">Preview</h3>
+    <ul class="preview" tabindex="0" aria-labelledby="preview-title">
+      @for (draft of drafts(); track draft.controller.id) {
+        <li>{{ draft.controller.name }} → {{ draft.zoneName }}</li>
+      }
+    </ul>
+
+    <div class="dialog-buttons">
+      <button type="button" class="btn btn-outline-secondary" (click)="dialog.close()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Assign</button>
+    </div>
+  </form>
+</dialog>

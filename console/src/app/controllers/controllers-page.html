@@ -1,0 +1,37 @@
+<h1 class="h3" tabindex="-1">Controllers</h1>
+
+@if (loadError(); as message) {
+  <p class="alert alert-danger" role="alert">
+    This page is not up to date. {{ message }} The page tries again every 5 seconds.
+  </p>
+}
+
+<app-gateway-list />
+
+@if (bulkProgress(); as progress) {
+  <app-bulk-progress [progress]="progress" />
+}
+
+<section class="panel" aria-labelledby="controllers-title">
+  <h2 id="controllers-title" class="h5">Controllers in the building network</h2>
+  @if (loaded()) {
+    <app-controller-filters />
+    <app-controller-table />
+  } @else {
+    <p class="mb-0">Loading controllers…</p>
+  }
+</section>
+
+@if (dialog(); as dialog) {
+  @switch (dialog.kind) {
+    @case ('zone') {
+      <app-zone-dialog [controller]="dialog.controller" />
+    }
+    @case ('unassign') {
+      <app-unassign-dialog [controller]="dialog.controller" />
+    }
+    @case ('bulk') {
+      <app-bulk-dialog [controllers]="dialog.controllers" />
+    }
+  }
+}

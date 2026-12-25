@@ -1,0 +1,23 @@
+<section class="panel mb-3" aria-labelledby="gateways-title">
+  <h2 id="gateways-title" class="h5">Gateways</h2>
+  @if (gateways(); as gateways) {
+    <ul class="gateways">
+      @for (gateway of gateways; track gateway.id) {
+        <li>
+          <strong class="me-2">{{ gateway.id }}</strong>
+          <span class="state" [class]="gateway.online ? 'state--ok' : 'state--off'">
+            {{ gateway.online ? 'Online' : 'Offline' }}
+          </span>
+          <span class="detail">{{ gateway.siteName }}, controllers found: {{ gateway.controllers }}</span>
+          <span class="detail">
+            Last contact: {{ gateway.lastSeen ? (gateway.lastSeen | date: 'd MMM, HH:mm') : 'never' }}
+          </span>
+        </li>
+      } @empty {
+        <li>There is no gateway yet. Install a gateway first. It finds the controllers in the building.</li>
+      }
+    </ul>
+  } @else {
+    <p class="mb-0">Loading gateways…</p>
+  }
+</section>

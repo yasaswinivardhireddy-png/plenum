@@ -1,0 +1,204 @@
+// The content security policy (style-src 'self') blocks the <style> elements that Angular creates for component styles.
+// That is why all styles of the console are in this file and no component has its own.
+@use "../../styles/plenum";
+
+// The shared theme has light field borders. They need more contrast on a white background (WCAG 1.4.11).
+$field-border: #6b7785;
+
+.form-control,
+.form-select,
+.form-check-input {
+  border-color: $field-border;
+}
+
+main,
+dialog {
+  // Bootstrap removes the focus outline of the theme from its own controls.
+  .btn:focus-visible,
+  .form-control:focus-visible,
+  .form-select:focus-visible,
+  .form-check-input:focus-visible,
+  .btn-check:focus-visible + .btn {
+    outline: 3px solid plenum.$blue;
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+
+  // Headings get the focus only from the code, so that screen readers continue there.
+  [tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+}
+
+.narrow {
+  max-width: 28rem;
+  margin-inline: auto;
+}
+
+.detail {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--bs-secondary-color);
+}
+
+// The space for one line is always there, so the page does not jump when an error appears.
+.field-error {
+  min-height: 1.5rem;
+  margin-bottom: 0.5rem;
+  color: var(--bs-danger);
+}
+
+.gateways {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+
+// The high contrast mode of Windows removes the background that marks the selected status.
+@media (forced-colors: active) {
+  .btn-check:checked + .btn {
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+.list-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-block: 1rem;
+}
+
+.controllers {
+  width: 100%;
+
+  th,
+  td {
+    padding: 0.75rem 0.5rem;
+    border-top: 1px solid var(--bs-border-color);
+    vertical-align: top;
+    text-align: start;
+  }
+
+  .btn {
+    margin: 0 0.25rem 0.25rem 0;
+  }
+
+  .form-check-input {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+  }
+}
+
+.row-error {
+  color: var(--bs-danger);
+}
+
+// Tablets and phones: every row becomes a card with as many columns as fit.
+@media (max-width: 991.98px) {
+  .controllers {
+    &,
+    tbody {
+      display: block;
+    }
+
+    thead {
+      display: none;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: 2rem repeat(auto-fill, minmax(12rem, 1fr));
+      column-gap: 1rem;
+      padding-block: 0.75rem;
+      border-top: 1px solid var(--bs-border-color);
+    }
+
+    th,
+    td {
+      padding: 0.125rem 0;
+      border: 0;
+    }
+
+    // The check box has the first column for itself.
+    td:first-child {
+      grid-column: 1;
+      grid-row: 1 / span 6;
+    }
+
+    .detail {
+      display: inline;
+    }
+  }
+
+  .filters .btn {
+    padding-inline: 0.5rem;
+    font-size: 0.875rem;
+  }
+}
+
+// Stays at the bottom of the window while the list is longer than the window.
+.selection-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 -1rem -1rem;
+  padding: 0.75rem 1rem;
+  background: var(--plenum-surface);
+  border-top: 1px solid var(--bs-border-color);
+}
+
+// A focused element must not end up behind the bar, which is two lines high on a phone.
+html {
+  scroll-padding-bottom: 8rem;
+}
+
+progress {
+  display: block;
+  width: 100%;
+  height: 1rem;
+  margin-block: 0.25rem 0.5rem;
+  accent-color: var(--bs-primary);
+}
+
+dialog {
+  width: min(32rem, 100% - 2rem);
+  padding: 1.25rem;
+  color: inherit;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+
+  &::backdrop {
+    background: rgb(18 35 61 / 60%);
+  }
+}
+
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.preview {
+  max-height: 12rem;
+  padding: 0.5rem 0.75rem;
+  overflow-y: auto;
+  border: 1px solid $field-border;
+  border-radius: var(--bs-border-radius);
+  list-style: none;
+}

@@ -1,0 +1,27 @@
+<header class="app-bar">
+  <div class="container-xl d-flex flex-wrap align-items-center gap-2 py-2">
+    <span class="navbar-brand me-auto"><strong>Plenum</strong> commissioning</span>
+    @if (user(); as user) {
+      <span>{{ user.name }}, {{ user.tenantName }}</span>
+      <button type="button" class="btn btn-outline-light btn-sm" (click)="signOut()">Sign out</button>
+    }
+  </div>
+</header>
+
+<main class="container-xl py-4">
+  @if (user(); as user) {
+    @if (user.role === 'Admin') {
+      <app-controllers-page />
+    } @else {
+      <section class="panel narrow">
+        <h1 class="h3" tabindex="-1">Only administrators can use this console</h1>
+        <p>You are signed in as {{ user.name }}. Your role is {{ user.role }}.</p>
+        <p class="mb-0">
+          Ask an administrator of {{ user.tenantName }} for the role Admin, or sign out and use another account.
+        </p>
+      </section>
+    }
+  } @else {
+    <app-sign-in />
+  }
+</main>

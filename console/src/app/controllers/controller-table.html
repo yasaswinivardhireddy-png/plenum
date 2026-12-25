@@ -1,0 +1,133 @@
+<div class="list-bar">
+  <div role="status">
+    <p class="mb-0">
+      Showing {{ rows().length }} of {{ total() }} controllers.
+      @if (selected().length > 0) {
+        Selected: {{ selected().length }}.
+      }
+    </p>
+    @if (lastSaved(); as saved) {
+      <p class="mb-0">
+        Last saved: {{ saved.name }},
+        {{ saved.zoneName === null ? 'now unassigned' : 'zone ' + saved.zoneName + ', floor ' + saved.floor }}.
+      </p>
+    }
+  </div>
+  @if (selectable().length > 0) {
+    <button type="button" class="btn btn-outline-primary" (click)="select(selectable(), true)">
+      Select all unassigned
+    </button>
+  }
+</div>
+
+@if (rows().length > 0) {
+  <!-- On small screens every row becomes a card. Some browsers then forget that this is a table, hence the roles. -->
+  <table class="controllers" role="table" aria-labelledby="controllers-title">
+    <thead role="rowgroup">
+      <tr role="row">
+        <th role="columnheader" scope="col"><span class="visually-hidden">Selection</span></th>
+        <th role="columnheader" scope="col">Controller</th>
+        <th role="columnheader" scope="col">Model</th>
+        <th role="columnheader" scope="col">Site</th>
+        <th role="columnheader" scope="col">Zone</th>
+        <th role="columnheader" scope="col">Last seen</th>
+        <th role="columnheader" scope="col"><span class="visually-hidden">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      @for (row of rows(); track row.id) {
+        @let saving = row.rollback !== null;
+        <tr role="row">
+          <td role="cell">
+            @if (isSelectable(row)) {
+              <input
+                #box
+                type="checkbox"
+                class="form-check-input"
+                [attr.aria-label]="'Select ' + row.name"
+                [checked]="row.selected"
+                (change)="select([row], box.checked)"
+              />
+            }
+          </td>
+          <th role="rowheader" scope="row">
+            {{ row.name }}
+            <span class="detail">Device {{ row.instance }}, {{ row.address }}</span>
+          </th>
+          <td role="cell">
+            {{ row.vendor }} {{ row.model }}
+            <span class="detail">Firmware {{ row.firmware }}</span>
+          </td>
+          <td role="cell">
+            {{ row.siteName }}
+            <span class="detail">Gateway {{ row.gatewayId }}</span>
+          </td>
+          <td role="cell">
+            @if (row.zoneName === null) {
+              <span class="state state--off">Unassigned</span>
+            } @else {
+              {{ row.zoneName }}
+              <span class="detail">Floor: {{ row.floor }}</span>
+            }
+            @if (saving) {
+              <div class="small">
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                Saving…
+              </div>
+            }
+            @if (row.failed; as failed) {
+              <div class="row-error" role="alert">
+                {{
+                  failed.zoneName === null ? 'The zone was not removed.' : '“' + failed.zoneName + '” was not saved.'
+                }}
+                {{ failed.message }}
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="dismissMessage(row)">
+                  Dismiss<span class="visually-hidden"> the message about {{ row.name }}</span>
+                </button>
+              </div>
+            }
+          </td>
+          <td role="cell" class="text-nowrap">
+            <span class="d-lg-none">Last seen</span>
+            {{ row.seenAt | date: 'd MMM, HH:mm' }}
+          </td>
+          <td role="cell" class="text-nowrap">
+            <button
+              type="button"
+              class="btn btn-outline-primary"
+              [class.disabled]="saving"
+              [attr.aria-disabled]="saving"
+              (click)="openDialog('zone', row)"
+            >
+              {{ row.zoneName === null ? 'Assign' : 'Rename' }}<span class="visually-hidden"> {{ row.name }}</span>
+            </button>
+            @if (row.zoneName !== null) {
+              <button
+                type="button"
+                class="btn btn-outline-danger"
+                [class.disabled]="saving"
+                [attr.aria-disabled]="saving"
+                (click)="openDialog('unassign', row)"
+              >
+                Unassign<span class="visually-hidden"> {{ row.name }}</span>
+              </button>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+} @else if (total() > 0) {
+  <p class="mb-0">No controller matches. Change the search text or the filters.</p>
+} @else {
+  <p class="mb-0">No controllers found yet. A new controller appears here as soon as a gateway has found it.</p>
+}
+
+@if (selected().length > 0 && !bulkProgress()?.running) {
+  <div class="selection-bar">
+    <button type="button" class="btn btn-primary" (click)="openBulkDialog()">
+      Assign selected ({{ selected().length }})
+    </button>
+    <button type="button" class="btn btn-outline-secondary" (click)="select(selected(), false)">Clear selection</button>
+  </div>
+}

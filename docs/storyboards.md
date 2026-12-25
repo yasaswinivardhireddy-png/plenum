@@ -15,7 +15,7 @@ The last line of each names the test that plays the story, so that a story canno
 | 4 | *Confirmed by the controller in 60 ms* | Goes back to work | Reads the value back from the controller. The chart shows the new band |
 | 4b | *The gateway of this building is offline. Nothing was changed.* | Chooses *Retry* later | Sends the same change again under the same key, so it can never be applied twice |
 
-Test: `StackTests.A_setpoint_travels_from_the_browser_to_the_controller_and_back`, `web/e2e/operator.spec.ts`
+Test: `StackTests.A_setpoint_travels_from_the_browser_to_the_controller_and_back`, `e2e/stories.spec.ts`
 
 ## 2. "We only hear about broken equipment when tenants complain"
 
@@ -29,7 +29,7 @@ Test: `StackTests.A_setpoint_travels_from_the_browser_to_the_controller_and_back
 | 4 | The work order number as a link | | The alarm ends by itself when the room is comfortable again |
 
 The agent can propose, but it cannot act. Test: `StackTests.Every_kind_of_fault_raises_an_alarm_and_the_repair_clears_it`,
-`ApiTests.Carries_out_an_approved_proposal_once_even_when_two_people_approve`, `agent/tests`
+`ApiTests.Carries_out_an_approved_proposal_once_even_when_two_people_approve`, `e2e/stories.spec.ts`, `agent/tests`
 
 ## 3. "The electrician has installed forty new controllers"
 
@@ -42,7 +42,7 @@ The agent can propose, but it cannot act. Test: `StackTests.Every_kind_of_fault_
 | 3 | *11 assigned, 1 failed: this controller is already assigned* | Corrects and tries again | Keeps the 11 that worked |
 | 4 | The first temperatures | | Readings count from the moment of the assignment |
 
-Test: `StackTests.A_new_controller_appears_and_can_be_assigned`, `console/src`
+Test: `StackTests.A_new_controller_appears_and_can_be_assigned`, `e2e/stories.spec.ts`, `console/src`
 
 ## 4. "Our maintenance team will not learn another system"
 

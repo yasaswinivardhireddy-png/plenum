@@ -1,0 +1,35 @@
+.comfort-bar {
+  display: block;
+  overflow: visible; // The marker is a circle that sticks out at both ends of the scale.
+
+  &__scale {
+    stroke: var(--plenum-line);
+    stroke-width: 2;
+  }
+
+  &__range {
+    fill: #9fcfc9;
+  }
+
+  &__marker {
+    fill: var(--plenum-ok);
+    stroke: #fff;
+    stroke-width: 1.5;
+  }
+
+  &--warm &__marker {
+    fill: var(--plenum-warm);
+  }
+
+  &--cold &__marker {
+    fill: var(--plenum-cold);
+  }
+
+  &--off &__marker {
+    fill: var(--plenum-off);
+  }
+
+  &--off &__range {
+    fill: #c9d1da;
+  }
+}

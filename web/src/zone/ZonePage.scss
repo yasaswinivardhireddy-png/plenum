@@ -1,0 +1,23 @@
+.zone-page__place {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.8125rem;
+  color: var(--plenum-muted);
+
+  > * + *::before {
+    content: "/";
+    margin-inline: 0.5rem;
+    color: var(--plenum-control);
+  }
+}
+
+.zone-page__alarms h2 {
+  margin-block: 1.75rem 0.75rem;
+}
+
+.page-header h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}

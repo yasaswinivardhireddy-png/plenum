@@ -1,0 +1,44 @@
+<div class="filters">
+  <div>
+    <label class="form-label" for="search">Search</label>
+    <input
+      #search
+      id="search"
+      class="form-control"
+      type="search"
+      aria-describedby="search-hint"
+      [value]="filter().search"
+      (input)="change({ search: search.value })"
+    />
+    <span id="search-hint" class="detail">Name, device number, address, model or zone</span>
+  </div>
+
+  <div>
+    <label class="form-label" for="site">Site</label>
+    <select #site id="site" class="form-select" (change)="changeSite(site.value)">
+      <option value="">All sites</option>
+      @for (option of sites(); track option.id) {
+        <option [value]="option.id" [selected]="option.id === filter().siteId">{{ option.name }}</option>
+      }
+    </select>
+  </div>
+
+  <fieldset>
+    <legend class="form-label fs-6">Status</legend>
+    <div class="btn-group">
+      @for (status of statuses; track status.value) {
+        <input
+          type="radio"
+          class="btn-check"
+          name="status"
+          [id]="'status-' + status.value"
+          [checked]="filter().status === status.value"
+          (change)="change({ status: status.value })"
+        />
+        <label class="btn btn-outline-primary" [for]="'status-' + status.value">
+          {{ status.label }} ({{ counts()[status.value] }})
+        </label>
+      }
+    </div>
+  </fieldset>
+</div>

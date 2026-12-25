@@ -1,0 +1,97 @@
+.zone-table {
+  padding: 0;
+  overflow-x: auto;
+
+  // Fixed widths keep the columns in place when live values change, and make them line up between the sites.
+  .table {
+    table-layout: fixed;
+    min-width: 52rem; // On a phone, the first three columns are visible and the others can be scrolled into view.
+    margin: 0;
+    font-size: 0.875rem;
+    --bs-table-bg: transparent;
+  }
+
+  th,
+  td {
+    padding: 0.35rem 0.75rem;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  thead th {
+    width: 11%;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--plenum-muted);
+
+    &:nth-child(1) {
+      width: 18%;
+    }
+
+    &:nth-child(3) {
+      width: 10%;
+    }
+
+    &:nth-child(4) {
+      width: 25%;
+    }
+
+    &:nth-child(7) {
+      width: 14%;
+    }
+  }
+
+  // From the third column on there are only numbers.
+  thead th:nth-child(n + 3),
+  td:nth-child(n + 3) {
+    text-align: right;
+  }
+
+  &__floor {
+    background: var(--bs-body-bg);
+    font-size: 0.8125rem;
+  }
+}
+
+.zone-row {
+  th {
+    font-weight: 600;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  &--warm {
+    background: var(--plenum-warm-tint);
+  }
+
+  &--cold {
+    background: var(--plenum-cold-tint);
+  }
+
+  &--off {
+    background: var(--plenum-off-tint);
+  }
+
+  &--ok .state--ok {
+    padding-inline: 0;
+    background: none;
+    color: var(--plenum-ok);
+  }
+
+  &__temperature {
+    font-weight: 600;
+  }
+
+  .zone-row__alarms {
+    font-weight: 600;
+    color: var(--bs-danger);
+  }
+
+  &__range {
+    display: grid;
+    grid-template-columns: auto minmax(0, 7rem);
+    align-items: center;
+    justify-content: end;
+    gap: 0.75rem;
+  }
+}

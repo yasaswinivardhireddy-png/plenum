@@ -19,7 +19,7 @@ and proposes what to do. A person decides.
 
 ## Results
 
-@@RESULTS@@
+Measurements of the whole platform run in CI. The numbers follow here.
 
 ## How it works
 

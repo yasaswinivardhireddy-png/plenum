@@ -1,0 +1,92 @@
+.summary {
+  padding: 0;
+  overflow: hidden;
+
+  &__values {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px; // The lines between the cells are the background shining through.
+    background: var(--plenum-line);
+
+    > div {
+      padding: 0.75rem 1rem;
+      background: var(--plenum-surface);
+    }
+
+    dt {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.8125rem;
+      white-space: nowrap;
+    }
+
+    dd {
+      font-size: 1.75rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+  }
+
+  &__state--ok .state-icon {
+    color: var(--plenum-ok);
+  }
+
+  &__state--warm {
+    dd,
+    .state-icon {
+      color: var(--plenum-warm);
+    }
+  }
+
+  &__state--cold {
+    dd,
+    .state-icon {
+      color: var(--plenum-cold);
+    }
+  }
+
+  &__state--off {
+    dd,
+    .state-icon {
+      color: var(--plenum-off);
+    }
+  }
+
+  &__alarms dd {
+    color: var(--bs-danger);
+  }
+
+  &__shares {
+    display: block;
+  }
+
+  &__share--ok {
+    fill: var(--plenum-ok);
+  }
+
+  &__share--warm {
+    fill: var(--plenum-warm);
+  }
+
+  &__share--cold {
+    fill: var(--plenum-cold);
+  }
+
+  &__share--off {
+    fill: #a9b3be;
+  }
+}
+
+@media (min-width: 350px) {
+  .summary__values {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 768px) {
+  .summary__values {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}

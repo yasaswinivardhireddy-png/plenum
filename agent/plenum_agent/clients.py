@@ -42,7 +42,7 @@ class PlenumApi:
             "heatSetpoint": finding.proposal.heat_setpoint,
         }
         body = {
-            "cause": finding.cause,
+            "cause": finding.cause.replace("_", " ").capitalize(),  # Operators read this as a heading.
             "confidence": finding.confidence,
             "summary": finding.summary,
             "evidence": finding.evidence,

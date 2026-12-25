@@ -1,0 +1,68 @@
+.chart-drawing {
+  display: block;
+
+  text {
+    font-size: 0.75rem;
+    fill: var(--plenum-muted);
+  }
+
+  &__title {
+    font-weight: 600;
+  }
+
+  &__value {
+    text-anchor: end;
+  }
+
+  &__time {
+    text-anchor: middle;
+  }
+
+  &__grid {
+    stroke: #e6eaef;
+  }
+
+  &__setpoint {
+    fill: #e3f1ef;
+  }
+
+  &__limit {
+    fill: none;
+    stroke: #4d9a92;
+  }
+
+  &__temperature,
+  &__airflow {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+  }
+
+  &__temperature {
+    stroke: var(--bs-dark);
+  }
+
+  &__airflow {
+    stroke: var(--bs-primary);
+  }
+
+  &__airflow-area {
+    fill: #e3edf7;
+  }
+
+  &__cursor {
+    stroke: var(--plenum-control);
+    stroke-dasharray: 3 3;
+  }
+
+  &__dot {
+    fill: var(--bs-dark);
+    stroke: #fff;
+    stroke-width: 2;
+
+    &--airflow {
+      fill: var(--bs-primary);
+    }
+  }
+}

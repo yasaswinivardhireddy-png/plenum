@@ -1,0 +1,46 @@
+.live-indicator {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8125rem;
+
+  &__dot {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: #9fb0c6;
+  }
+
+  &--live &__dot {
+    background: #4ade80;
+  }
+
+  &--reconnecting &__dot {
+    background: transparent;
+    border: 2px solid #fbbf24;
+    animation: live-indicator-blink 1.2s ease-in-out infinite alternate;
+  }
+
+  &__hint {
+    display: none;
+    color: #b9c8dd;
+  }
+}
+
+@media (min-width: 1200px) {
+  .live-indicator__hint {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-indicator--reconnecting .live-indicator__dot {
+    animation: none;
+  }
+}
+
+@keyframes live-indicator-blink {
+  to {
+    opacity: 0.25;
+  }
+}

@@ -138,7 +138,7 @@ def test_saves_a_finding_in_the_words_of_the_api() -> None:
     finding, _ = diagnose("setpoint_out_of_reach-0")
     PlenumApi(server(answer), "a", "b").save(Alarm(7, 1, "Zone", 1, "too-warm", "", ""), finding)
     assert sent["path"] == "/api/v1/alarms/7/diagnosis"
-    assert sent["body"]["cause"] == "setpoint_out_of_reach"
+    assert sent["body"]["cause"] == "Setpoint out of reach"
     assert sent["body"]["proposal"] == {
         "action": "setpoint",
         "reason": "The system cannot reach the current setpoint.",

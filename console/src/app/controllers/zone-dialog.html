@@ -1,0 +1,42 @@
+<dialog #dialog appModal aria-labelledby="dialog-title" (close)="closed()">
+  @let row = controller();
+  <h2 id="dialog-title" class="h5">{{ row.zoneId === null ? 'Assign' : 'Rename the zone of' }} {{ row.name }}</h2>
+  <p>{{ row.vendor }} {{ row.model }}, device {{ row.instance }}, {{ row.siteName }}</p>
+
+  @if (row.failed; as failed) {
+    <p class="alert alert-danger">{{ failed.message }}</p>
+  }
+
+  <form #element [formGroup]="form" (ngSubmit)="save(element, dialog)">
+    @let nameError = fieldError(form.controls.zoneName);
+    <label class="form-label" for="zone-name">Zone name</label>
+    <input
+      id="zone-name"
+      class="form-control"
+      autocomplete="off"
+      formControlName="zoneName"
+      aria-required="true"
+      aria-describedby="zone-name-error"
+      [attr.aria-invalid]="nameError !== ''"
+    />
+    <p id="zone-name-error" class="field-error">{{ nameError }}</p>
+
+    @let floorError = fieldError(form.controls.floor);
+    <label class="form-label" for="floor">Floor</label>
+    <input
+      id="floor"
+      class="form-control"
+      autocomplete="off"
+      formControlName="floor"
+      aria-required="true"
+      aria-describedby="floor-error"
+      [attr.aria-invalid]="floorError !== ''"
+    />
+    <p id="floor-error" class="field-error">{{ floorError }}</p>
+
+    <div class="dialog-buttons">
+      <button type="button" class="btn btn-outline-secondary" (click)="dialog.close()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+  </form>
+</dialog>

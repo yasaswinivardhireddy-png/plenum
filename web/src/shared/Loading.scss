@@ -1,0 +1,14 @@
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 0;
+  color: var(--plenum-muted);
+  animation: loading-appear 0.2s 0.2s backwards; // A fast answer should not flash a spinner.
+}
+
+@keyframes loading-appear {
+  from {
+    opacity: 0;
+  }
+}

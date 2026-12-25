@@ -1,0 +1,41 @@
+.telemetry {
+  &__tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+  }
+
+  &__table {
+    max-height: 25rem;
+    overflow: auto;
+
+    .table {
+      margin: 0;
+
+      @media (max-width: 767px) {
+        font-size: 0.8125rem; // All four columns fit on a phone.
+      }
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      font-weight: 400;
+      color: var(--plenum-muted);
+    }
+
+    tbody th {
+      font-weight: 400;
+    }
+
+    th,
+    td {
+      white-space: nowrap;
+    }
+
+    th + th,
+    td {
+      text-align: right;
+    }
+  }
+}
