@@ -3,6 +3,7 @@
 import logging
 import os
 import time
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -24,19 +25,28 @@ def main() -> None:
     model = ChatModel(
         httpx.Client(base_url=os.environ["MODEL_URL"], headers=headers, timeout=300), os.environ.get("MODEL_NAME", "")
     )
-    investigator = Investigator(model, api)
+    investigator = Investigator(model, api, ZoneInfo(os.environ.get("BUILDING_TIMEZONE", "Asia/Kolkata")))
     while True:
-        try:
-            for alarm in api.undiagnosed_alarms():
-                started = time.monotonic()
-                finding = investigator.diagnose(alarm)
-                api.save(alarm, finding)
-                log.info(
-                    "Alarm %s: %s (%s, %.0f s)", alarm.id, finding.cause, finding.source, time.monotonic() - started
-                )
-        except httpx.HTTPError as error:
-            log.warning("Trying again later: %s", error)
+        explain_open_alarms(api, investigator)
         time.sleep(5)
+
+
+def explain_open_alarms(api: PlenumApi, investigator: Investigator) -> None:
+    """Explain every alarm that nobody has explained yet. One that fails must not keep the others waiting."""
+    try:
+        alarms = api.undiagnosed_alarms()
+    except httpx.HTTPError as error:
+        log.warning("Trying again later: %s", error)
+        return
+    for alarm in alarms:
+        started = time.monotonic()
+        try:
+            finding = investigator.diagnose(alarm)
+            api.save(alarm, finding)
+        except httpx.HTTPError as error:
+            log.warning("Alarm %s has to wait: %s", alarm.id, error)
+            continue
+        log.info("Alarm %s: %s (%s, %.0f s)", alarm.id, finding.cause, finding.source, time.monotonic() - started)
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@ Test: `StackTests.A_setpoint_travels_from_the_browser_to_the_controller_and_back
 | | They see | They do | The system |
 |---|---|---|---|
 | 1 | A new alarm: *Cafeteria, too warm for 10 minutes* | | Watches every reading |
-| 2 | Under the alarm: *Probable cause: reheat valve leaking (80%)*, the readings that show it, and a proposal | Reads the evidence | The agent has looked at the readings, the neighbouring rooms, and the notes of earlier repairs |
+| 2 | Under the alarm: *Reheat valve leaking, 70% confidence*, the readings that show it, and a proposal | Reads the evidence | The agent has looked at the readings and at the open work orders |
 | 3 | *Create a work order?* | Approves | Creates the work order in the maintenance system the company already has |
 | 4 | The work order number as a link | | The alarm ends by itself when the room is comfortable again |
 
@@ -51,7 +51,8 @@ Test: `StackTests.A_new_controller_appears_and_can_be_assigned`, `e2e/stories.sp
 | | He sees | He does | The system |
 |---|---|---|---|
 | 1 | His usual list of work orders, now inside Plenum and without another password | Opens the new one | A proxy signs who he is; the old application checks the signature |
-| 2 | The alarm, the readings and the probable cause in the description | Repairs the valve, closes the order with a note | The note is there when the agent looks into the next alarm |
+| 2 | The alarm, the readings and the probable cause in the description | Repairs the valve, closes the order | The alarm ends when the room is comfortable again |
+| 3 | | Enters an order for tomorrow: *Chiller off from 8 to 12* | The agent reads it. Warm rooms tomorrow morning are then explained, and nobody is sent out |
 
 Test: `legacy/WorkOrders.Tests/PlatformTests.cs`
 

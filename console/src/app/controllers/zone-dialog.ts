@@ -20,7 +20,7 @@ export class ZoneDialog implements OnInit {
   protected readonly fieldError = fieldError;
   protected readonly form = inject(NonNullableFormBuilder).group({
     zoneName: ['', [filled, Validators.maxLength(100)]],
-    floor: ['', [filled, Validators.maxLength(50)]],
+    floor: ['', [filled, Validators.maxLength(40)]],
   });
 
   ngOnInit() {

@@ -1,18 +1,18 @@
-"""A diagnosis with fixed rules. The agent falls back to it, and the evaluation compares the agent with it."""
+"""Fixed rules that find out from the readings why a room is too warm."""
 
 from statistics import mean
 
 from plenum_agent.building import MAX_AIRFLOW, Alarm, Building, Finding, Proposal
 
 NORMAL_COOL, NORMAL_HEAT = 24.0, 21.0
+ENOUGH = 8  # Readings to look at. A working sensor never returns the same value that often in a row.
 
 
 def diagnose(alarm: Alarm, building: Building) -> Finding:
     """Check the most specific symptoms first. Rules see numbers only: they cannot read what people wrote."""
-    readings = building.history(alarm.zone_id, 1)
-    recent = readings[-min(len(readings), 20) :]
-    if len(recent) < 5:
-        return Finding("heat_load_too_high", 0.1, "There are too few readings for a diagnosis.", source="rules")
+    recent = building.history(alarm.zone_id, hours=0.25)[-ENOUGH:]
+    if len(recent) < ENOUGH:
+        return Finding("unknown", 0, "There are too few readings for a diagnosis.", [f"{len(recent)} readings"])
 
     def average(name: str) -> float:
         return mean(reading[name] for reading in recent)
@@ -43,13 +43,10 @@ def diagnose(alarm: Alarm, building: Building) -> Finding:
             "The cooling setpoint is lower than the system can reach.",
             [f"The cooling setpoint is {setpoint:.1f} °C."],
             Proposal("setpoint", reason, NORMAL_COOL, NORMAL_HEAT),
-            "rules",
         )
     fact = f"The damper command is {damper:.0f}% and the airflow is {airflow:.0f} L/s."
-    return Finding(
-        "heat_load_too_high", 0.5, "The room gets more heat than full cooling can remove.", [fact], None, "rules"
-    )
+    return Finding("heat_load_too_high", 0.5, "The room gets more heat than full cooling can remove.", [fact])
 
 
 def _broken(cause: str, summary: str, fact: str) -> Finding:
-    return Finding(cause, 0.7, summary, [fact], Proposal("work-order", summary), "rules")
+    return Finding(cause, 0.7, summary, [fact], Proposal("work-order", summary))

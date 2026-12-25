@@ -2,28 +2,8 @@
 // That is why all styles of the console are in this file and no component has its own.
 @use "../../styles/plenum";
 
-// The shared theme has light field borders. They need more contrast on a white background (WCAG 1.4.11).
-$field-border: #6b7785;
-
-.form-control,
-.form-select,
-.form-check-input {
-  border-color: $field-border;
-}
-
 main,
 dialog {
-  // Bootstrap removes the focus outline of the theme from its own controls.
-  .btn:focus-visible,
-  .form-control:focus-visible,
-  .form-select:focus-visible,
-  .form-check-input:focus-visible,
-  .btn-check:focus-visible + .btn {
-    outline: 3px solid plenum.$blue;
-    outline-offset: 2px;
-    box-shadow: none;
-  }
-
   // Headings get the focus only from the code, so that screen readers continue there.
   [tabindex="-1"]:focus-visible {
     outline: none;
@@ -198,7 +178,7 @@ dialog {
   max-height: 12rem;
   padding: 0.5rem 0.75rem;
   overflow-y: auto;
-  border: 1px solid $field-border;
+  border: 1px solid plenum.$control;
   border-radius: var(--bs-border-radius);
   list-style: none;
 }

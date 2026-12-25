@@ -65,6 +65,11 @@ test('The agent explains an alarm and an operator approves its proposal (storybo
   await page.getByRole('link', { name: 'Alarms' }).click();
   const alarm = page.getByRole('article').filter({ hasText: 'Open office east' }).first();
   await expect(alarm).toBeVisible({ timeout: 90_000 });
+  await page.getByRole('link', { name: 'Overview' }).click();
+  await expect(page.getByRole('link', { name: 'Board room' })).toBeVisible();
+  await page.screenshot({ path: `${images}/overview.png` });
+
+  await page.getByRole('link', { name: 'Alarms' }).click();
   await alarm.getByRole('button', { name: 'Acknowledge' }).click();
   await expect(alarm.getByText(/by operator@meridian\.example/)).toBeVisible();
 
@@ -72,13 +77,10 @@ test('The agent explains an alarm and an operator approves its proposal (storybo
   await expectAccessible(page);
   await page.screenshot({ path: `${images}/alarm.png` });
   await alarm.getByRole('button', { name: 'Approve' }).click();
-  await expect(alarm.getByText('Approved by operator@meridian.example')).toBeVisible({ timeout: 20_000 });
   // The room is comfortable again, so the alarm ends by itself and leaves the list of open alarms.
   await expect(alarm).toBeHidden({ timeout: 120_000 });
-
-  await page.getByRole('link', { name: 'Overview' }).click();
-  await expect(page.getByRole('link', { name: 'Board room' })).toBeVisible();
-  await page.screenshot({ path: `${images}/overview.png` });
+  await page.getByRole('button', { name: 'Cleared' }).click();
+  await expect(alarm.getByText('Approved by operator@meridian.example')).toBeVisible();
 });
 
 test('A technician assigns a new controller (storyboard 3)', async ({ page }) => {
@@ -87,16 +89,18 @@ test('A technician assigns a new controller (storyboard 3)', async ({ page }) =>
   await expect(row).toBeVisible({ timeout: 90_000 });
   await expectAccessible(page);
 
-  await row.getByRole('button', { name: 'Assign' }).click();
+  await row.getByRole('button', { name: /^Assign/ }).click();
   await page.getByLabel('Zone name').fill('Server room');
-  await page.getByLabel('Floor').fill('Floor 2');
+  await page.getByLabel('Floor').fill('2');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(row).toContainText('Server room');
-  await page.screenshot({ path: `${images}/console.png` });
+  await expect(row).not.toContainText('Saving');
+  await page.screenshot({ path: `${images}/console.png`, fullPage: true });
 
   await row.getByRole('button', { name: 'Unassign' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Unassign' }).click();
-  await expect(row).not.toContainText('Server room');
+  // The console shows a change before the server has confirmed it.
+  await expect(row).not.toContainText(/Server room|Saving/);
 });
 
 test('An administrator sees who changed what (storyboard 5)', async ({ page }) => {

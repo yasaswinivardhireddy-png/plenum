@@ -4,13 +4,13 @@ import { SparkIcon } from '../shared/icons';
 import { Proposal } from './Proposal';
 import './Advice.scss';
 
-/** Everything the AI wrote about an alarm, in one block with one label. */
+/** Everything the agent wrote about an alarm, in one block with one label. */
 export function Advice({ diagnosis, proposal }: { diagnosis: Diagnosis | null; proposal: ProposalData | null }) {
   return (
     <section className="advice">
       <p className="advice__label">
         <SparkIcon />
-        AI-generated {diagnosis ? 'diagnosis' : 'proposal'}
+        Automatic {diagnosis ? 'diagnosis' : 'proposal'}
         {diagnosis && <span className="advice__confidence">{formatConfidence(diagnosis.confidence)}</span>}
       </p>
 

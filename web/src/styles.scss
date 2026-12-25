@@ -46,29 +46,12 @@ dt {
   color: var(--plenum-muted);
 }
 
-// Bootstrap switches the focus outline of the theme off on its own controls and draws a pale shadow instead.
-.btn,
-.form-control,
-.form-select {
-  &:focus-visible {
-    outline-style: solid;
-    outline-width: 3px;
-    box-shadow: none;
-  }
-
-  main &:focus-visible {
-    outline-color: var(--bs-primary);
-  }
-}
-
 .table {
   --bs-table-bg: var(--plenum-surface);
 }
 
 .form-control,
 .form-select {
-  border-color: var(--plenum-control);
-
   &,
   &:focus {
     background-color: #fff;

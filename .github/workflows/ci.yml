@@ -71,6 +71,24 @@ jobs:
         run: dotnet list Plenum.slnx package --vulnerable --include-transitive | tee /tmp/audit && ! grep -q "has the following vulnerable packages" /tmp/audit
         working-directory: platform
 
+  ui:
+    name: Front end (${{ matrix.app }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { app: [web, console] }
+    defaults: { run: { working-directory: "${{ matrix.app }}" } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm, cache-dependency-path: "${{ matrix.app }}/package-lock.json" }
+      - run: npm ci
+      - run: npm run lint && npm run typecheck --if-present
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=high
+
   agent:
     name: Diagnosis agent (Python)
     runs-on: ubuntu-24.04
@@ -82,8 +100,10 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install --quiet -e '.[dev]'
       - run: ruff check . && ruff format --check . && pytest -q
-      - name: Fixed rules on the evaluation cases
-        run: python -m evals.run --rules --at-least 64
+      - name: Fixed rules, and rules with the recorded answers of the model
+        run: |
+          python -m evals.run --rules --at-least 72
+          for recording in evals/recordings/*.gz; do echo; echo "$recording"; python -m evals.run --replay "recordings/$(basename "$recording")" --at-least 82; done
 
   legacy:
     name: Legacy work orders (Web Forms)
@@ -140,14 +160,16 @@ jobs:
             e2e/playwright-report
             e2e/test-results
       - name: End-to-end tests
+        if: ${{ !cancelled() }}
         run: dotnet run -c Release --project tests/Plenum.EndToEnd -- -showLiveOutput
         working-directory: platform
         env: { PLENUM_RESULTS: /tmp/results.jsonl }
       - name: Load test
+        if: ${{ !cancelled() }}
         run: |
           set -a && . ./.env && set +a
           export BENCH_SQL="Server=127.0.0.1,14330;Database=Plenum;User ID=sa;Password=$SQL_ADMIN_PASSWORD;TrustServerCertificate=true"
-          export BENCH_MONGO="mongodb://plenum:$DOCUMENTDB_PASSWORD@127.0.0.1:10260/?tls=true&tlsAllowInvalidCertificates=true"
+          export BENCH_MONGO="mongodb://plenum:$DOCUMENTDB_PASSWORD@127.0.0.1:10260/?tls=true&tlsInsecure=true"
           export BENCH_STORAGE="UseDevelopmentStorage=true"
           export BENCH_EVENTHUB="Endpoint=sb://127.0.0.1;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
           dotnet build -c Release platform/bench/Plenum.Bench

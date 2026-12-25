@@ -30,10 +30,11 @@ x-api-image: &api-image
   image: plenum/api
   build: { context: ., dockerfile: platform/Dockerfile, target: api }
 
+# The stand-ins bring certificates of their own that nobody has signed, hence "insecure" and "trust" below.
 x-storage: &storage DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;TableEndpoint=http://azurite:10002/devstoreaccount1;
 x-event-hub: &event-hub Endpoint=sb://eventhubs;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;
 x-sql: &sql Server=sql;Database=Plenum;User ID=plenum_app;Password=${SQL_SERVICE_PASSWORD:?Run deploy/init.sh first};TrustServerCertificate=true
-x-documents: &documents mongodb://plenum:${DOCUMENTDB_PASSWORD}@documentdb:10260/?tls=true&tlsAllowInvalidCertificates=true
+x-documents: &documents mongodb://plenum:${DOCUMENTDB_PASSWORD}@documentdb:10260/?tls=true&tlsInsecure=true
 x-hub-host: &hub-host plenum.devhub.local
 
 services:

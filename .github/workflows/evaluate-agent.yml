@@ -1,7 +1,6 @@
 name: Evaluate the agent
 
-# Asks a real language model. Takes about half an hour on 16 machines, so it runs on request only.
-# CI repeats the result from the recorded answers on every push.
+# Asks a real language model. CI repeats the result from the recorded answers on every push.
 on:
   workflow_dispatch:
     inputs:
@@ -13,72 +12,32 @@ permissions:
   contents: read
 
 jobs:
-  runtime:
-    name: Build llama.cpp
+  evaluate:
+    name: Ask the model
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - run: |
-          git clone --quiet --depth 1 --branch v1.2.0 https://github.com/ggml-org/llama.cpp.git
-          cmake -S llama.cpp -B out -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF
-          cmake --build out --target llama-server -j 4
-      - uses: actions/upload-artifact@v5
-        with: { name: llama-server, path: out/bin/llama-server }
-
-  ask:
-    name: Part ${{ matrix.part }}${{ matrix.mode && ', without rules' || '' }}
-    needs: runtime
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8]
-        mode: ["", "--without-rules"]
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
-      - run: pip install --quiet ./agent
-      - uses: actions/download-artifact@v6
-        with: { name: llama-server, path: bin }
-      - uses: actions/cache@v5
-        with: { path: model.gguf, key: "${{ inputs.model }}" }
-      - run: test -f model.gguf || curl -fsSL -o model.gguf "https://huggingface.co/$MODEL"
+      - name: Build llama.cpp and fetch the model
         env: { MODEL: "${{ inputs.model }}" }
-      - name: Ask the model
         run: |
-          chmod +x bin/llama-server
-          bin/llama-server -m model.gguf --port 8080 -np 1 -c 16384 -t 4 --jinja > server.log 2>&1 &
+          git clone --quiet --depth 1 --branch v1.2.0 https://github.com/ggml-org/llama.cpp.git /tmp/llama.cpp
+          cmake -S /tmp/llama.cpp -B /tmp/llama -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF
+          cmake --build /tmp/llama --target llama-server -j 4
+          curl -fsSL -o /tmp/model.gguf "https://huggingface.co/$MODEL"
+      - name: Evaluate
+        run: |
+          pip install --quiet ./agent
+          /tmp/llama/bin/llama-server -m /tmp/model.gguf --port 8080 -np 1 -c 4096 -t 4 --jinja --reasoning-budget 0 > /tmp/server.log 2>&1 &
           for _ in $(seq 60); do curl -fs http://localhost:8080/health > /dev/null && break; sleep 2; done
-          cd agent && python -m evals.run --record "recordings/part-${{ matrix.part }}.jsonl.gz" --part "${{ matrix.part }}/8" --parallel 1 ${{ matrix.mode }} || true
-          tail -n 3 ../server.log
-      - uses: actions/upload-artifact@v5
-        with:
-          name: recording${{ matrix.mode }}-${{ matrix.part }}
-          path: agent/evals/recordings/
-
-  result:
-    name: Result
-    needs: ask
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with: { python-version: "3.12" }
-      - run: pip install --quiet ./agent
-      - uses: actions/download-artifact@v6
-        with: { path: parts }
-      - run: |
-          cd agent && mkdir -p evals/recordings
-          zcat ../parts/recording-[0-9]/*.gz | sort -u | gzip -n > evals/recordings/with-rules.jsonl.gz
-          zcat ../parts/recording--without-rules-*/*.gz | sort -u | gzip -n > evals/recordings/without-rules.jsonl.gz
+          cd agent
           {
             echo '```'
-            echo "Fixed rules alone"; python -m evals.run --rules || true
-            echo; echo "Model alone"; python -m evals.run --replay recordings/without-rules.jsonl.gz --without-rules || true
-            echo; echo "Rules and model together"; python -m evals.run --replay recordings/with-rules.jsonl.gz || true
+            echo "Fixed rules alone"; python -m evals.run --rules
+            echo; echo "Rules, and the model for the notes"; python -m evals.run --record recordings/new.jsonl.gz
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
-        with: { name: recordings, path: agent/evals/recordings/ }
+        with: { name: recording, path: agent/evals/recordings/new.jsonl.gz }

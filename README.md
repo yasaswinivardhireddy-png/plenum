@@ -74,9 +74,11 @@ with the same key never changes a room twice.
 **The old system stays.** The work-order portal keeps running behind a proxy that signs who the user is. New screens can
 replace it page by page.
 
-**Rules read numbers, the model reads notes.** Fixed rules find every simulated fault from the readings alone, but they
-cannot know that the chiller is switched off today. So the model starts from what the rules say, reads the work orders
-and corrects them. Code then checks that every number it quotes exists. Without a model, the rules answer alone.
+**Rules read numbers, the model reads notes.** The first agent let a language model run the whole investigation. A 4B
+model found 3 of 9 causes that way, and 5 when it knew what fixed rules say. The rules alone found 8. So now the rules
+read the numbers, and the model answers the one question they cannot: does this work order say that the cooling is off
+right now? It has to quote the words, and code checks that they are there. On 84 cases the rules find 72 causes, both
+together 82. The two mistakes are a note in Hindi, and a text that claims work is going on when there is none.
 
 More: [storyboards](docs/storyboards.md) from customer requirements, and [security](docs/security.md) with the test for
 each requirement.

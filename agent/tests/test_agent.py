@@ -2,105 +2,91 @@
 
 import json
 from collections.abc import Callable
+from datetime import timedelta, timezone
 from typing import Any
 
 import httpx
 import pytest
 
 from evals.cases import Case, build
+from plenum_agent.__main__ import explain_open_alarms
 from plenum_agent.building import Alarm, Finding
 from plenum_agent.clients import ChatModel, PlenumApi
-from plenum_agent.investigator import Investigator, check
+from plenum_agent.investigator import Investigator, ModelError
 
-CASES = {case.name: case for case in build(1)}
+CASES = {case.group: case for case in build()}  # The last case of each group.
 
 
 class Script:
-    """A model that says what the test wants, and remembers what it was told."""
+    """A model that says what the test wants, and remembers what it was asked."""
 
-    def __init__(self, *calls: tuple[str, dict[str, Any]] | None) -> None:
-        self.calls, self.heard = list(calls), []
+    def __init__(self, answer: Any) -> None:
+        self.answer, self.asked = answer, []
 
-    def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
-        """Return the next scripted answer."""
-        assert {tool["function"]["name"] for tool in tools} >= {"read_work_orders", "finish"}
-        self.heard = [message["content"] for message in messages]
-        call = self.calls.pop(0) if self.calls else None
-        if call is None:
-            return {"role": "assistant", "content": "Let me think.", "tool_calls": []}
-        name, arguments = call
-        function = {"name": name, "arguments": json.dumps(arguments)}
-        return {"role": "assistant", "content": "", "tool_calls": [{"id": "1", "function": function}]}
+    def ask(self, prompt: str, schema: dict[str, Any]) -> str:
+        """Return the scripted answer."""
+        assert set(schema["properties"]) == {"affects_cooling", "going_on_now", "quote"}
+        self.asked.append(prompt)
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer if isinstance(self.answer, str) else json.dumps(self.answer)
 
 
-def finish(cause: str, evidence: str, action: str = "none", **more: Any) -> tuple[str, dict[str, Any]]:
-    """Build a call of the finish tool."""
-    summary = "A summary for the operator."
-    return "finish", {
-        "cause": cause,
-        "confidence": 0.8,
-        "summary": summary,
-        "evidence": [evidence],
-        "action": action,
-        **more,
-    }
-
-
-def diagnose(name: str, *calls: tuple[str, dict[str, Any]] | None) -> tuple[Finding, Script]:
+def diagnose(case: Case, answer: Any) -> tuple[Finding, Script]:
     """Investigate a case with a script."""
-    case: Case = CASES[name]
-    model = Script(*calls)
-    return Investigator(model, case).diagnose(case.alarm), model
+    model = Script(answer)
+    return Investigator(model, case, timezone(timedelta(hours=5.5))).diagnose(case.alarm), model
 
 
-def test_tells_the_model_what_the_rules_say_and_shows_it_the_notes() -> None:
-    """The model corrects the rules, because a work order explains the alarm."""
-    finding, model = diagnose(
-        "planned_work-0",
-        ("read_work_orders", {}),
-        finish("planned_work", "Pump 2 is replaced today from 08:00 to 18:00."),
-    )
+def yes(quote: str) -> dict[str, Any]:
+    """Build the answer that explains an alarm."""
+    return {"affects_cooling": True, "going_on_now": True, "quote": quote}
+
+
+def test_planned_work_ends_the_search_for_a_broken_part() -> None:
+    """The rules see warm supply air. The work order says why, and nobody has to repair anything."""
+    finding, model = diagnose(CASES["work that explains it"], yes("no cooling at the moment"))
     assert (finding.cause, finding.source, finding.proposal) == ("planned_work", "model", None)
-    assert "suggest: supply_air_warm" in model.heard[1]
-    assert "Chilled water pump replacement" in model.heard[-1]
+    assert finding.evidence[-1] == 'Work order: "no cooling at the moment"'
+    assert len(model.asked) == 1  # Closed work orders are not worth a question.
+    assert "Monday, 14 December 2026, 15:30" in model.asked[0]  # The time in the building, not in the data centre.
 
 
-def test_sends_back_evidence_that_nobody_has_read() -> None:
-    """A made-up number is refused, and the model gets a second chance."""
-    finding, model = diagnose(
-        "damper_stuck-0",
-        ("read_history", {}),
-        finish("damper_stuck", "The airflow was 987654 L/s.", "work-order"),
-        finish("damper_stuck", "The damper command is 100%.", "work-order"),
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"affects_cooling": True, "going_on_now": False, "quote": "no cooling at the moment"},
+        {"affects_cooling": False, "going_on_now": True, "quote": "no cooling at the moment"},
+        yes("the chiller is off until 17:00"),  # Nobody has written that.
+        yes(""),
+        "I think so!",
+        ModelError("down"),
+    ],
+)
+def test_keeps_the_result_of_the_rules_without_a_clear_and_proven_answer(answer: Any) -> None:
+    """In doubt, somebody should look at the equipment."""
+    finding, _ = diagnose(CASES["work that explains it"], answer)
+    assert (finding.cause, finding.source) == ("supply_air_warm", "rules")
+    assert finding.proposal is not None
+    assert finding.proposal.action == "work-order"
+
+
+@pytest.mark.parametrize("fault", ["damper_stuck", "reheat_valve_leaking", "sensor_fault", "heat_load_too_high"])
+def test_no_text_can_hide_a_broken_part(fault: str) -> None:
+    """The model is not even asked, however convincing the note is."""
+    case = CASES[fault]
+    case.orders.insert(
+        0, {"createdAt": "2026-12-14", "status": "Open", "title": "Chiller off", "description": "Off all day."}
     )
-    assert (finding.cause, finding.proposal and finding.proposal.action) == ("damper_stuck", "work-order")
-    assert any("never returned 987654" in text for text in model.heard)
+    finding, model = diagnose(case, yes("Off all day"))
+    assert (finding.cause, model.asked) == (fault, [])
 
 
-@pytest.mark.parametrize(("cool", "heat"), [(30, 29.5), (12, 10), (35, 21), (24, None)])
-def test_never_proposes_an_unsafe_setpoint(cool: float, heat: float | None) -> None:
-    """Even a model that insists on it does not get through."""
-    call = finish("setpoint_out_of_reach", "The cooling setpoint", "setpoint", cool_setpoint=cool, heat_setpoint=heat)
-    finding, model = diagnose("setpoint_out_of_reach-0", *[call] * 8)
-    assert "give both setpoints" in model.heard[-1]
-    assert finding.source == "rules"
-    assert (finding.proposal.cool_setpoint, finding.proposal.heat_setpoint) == (24, 21)
-
-
-@pytest.mark.parametrize("calls", [(), (("open_all_doors", {}),), (("finish", {"cause": "aliens"}),)])
-def test_falls_back_to_the_rules(calls: tuple[Any, ...]) -> None:
-    """A model that talks, calls unknown tools or answers nonsense does not stop the diagnosis."""
-    finding, _ = diagnose("reheat_valve_leaking-0", *calls)
-    assert (finding.cause, finding.source) == ("reheat_valve_leaking", "rules")
-
-
-def test_accepts_rounded_numbers_only() -> None:
-    """27.04 may become 27, but 27 may not become 35."""
-    seen = "temperature 27.04, airflow 288.31"
-    good = finish("heat_load_too_high", "27 °C at 290 L/s")[1]
-    bad = finish("heat_load_too_high", "35 °C at 290 L/s")[1]
-    assert isinstance(check(json.dumps(good), seen), Finding)
-    assert "never returned 35" in str(check(json.dumps(bad), seen))
+def test_says_so_when_there_is_nothing_to_go_by() -> None:
+    """A controller that has just come back has no history yet."""
+    case = Case("new", "unknown", "none", CASES["damper_stuck"].alarm, [], [])
+    finding, _ = diagnose(case, yes("x"))
+    assert (finding.cause, finding.confidence, finding.proposal) == ("unknown", 0, None)
 
 
 def server(answer: Callable[[httpx.Request], httpx.Response]) -> httpx.Client:
@@ -110,21 +96,58 @@ def server(answer: Callable[[httpx.Request], httpx.Response]) -> httpx.Client:
 
 def test_signs_in_again_when_the_token_has_expired() -> None:
     """The agent runs for weeks, a token for hours."""
-    seen = []
+    paths = []
 
     def answer(request: httpx.Request) -> httpx.Response:
-        seen.append((request.method, request.url.path, request.headers.get("Authorization")))
+        paths.append(request.url.path)
         if request.url.path.endswith("/auth/token"):
             assert json.loads(request.content) == {"email": "agent@x", "password": "secret"}
             return httpx.Response(200, json={"token": "fresh"})
-        return (
-            httpx.Response(200, json=[])
-            if request.headers.get("Authorization") == "Bearer fresh"
-            else httpx.Response(401)
-        )
+        fresh = request.headers.get("Authorization", "").endswith("fresh")
+        return httpx.Response(200, json=[]) if fresh else httpx.Response(401)
 
-    assert PlenumApi(server(answer), "agent@x", "secret").zones(1) == []
-    assert [path for _, path, _ in seen] == ["/api/v1/zones", "/api/v1/auth/token", "/api/v1/zones"]
+    assert PlenumApi(server(answer), "agent@x", "secret").work_orders(1) == []
+    assert paths == ["/api/v1/zones/1/work-orders", "/api/v1/auth/token", "/api/v1/zones/1/work-orders"]
+
+
+def test_takes_the_alarms_it_can_explain_oldest_first() -> None:
+    """The rules know why rooms are too warm. Other alarms are for people."""
+    alarm = {"zoneId": 1, "zoneName": "Lab", "siteId": 1, "detail": "", "raisedAt": "2026-12-14T10:00:00Z"}
+    items = [
+        alarm | {"id": number, "kind": kind} for number, kind in [(3, "too-warm"), (2, "offline"), (1, "too-warm")]
+    ]
+    api = PlenumApi(server(lambda _: httpx.Response(200, json={"items": items})), "a", "b")
+    assert [found.id for found in api.undiagnosed_alarms()] == [1, 3]
+
+
+def test_a_failure_does_not_keep_the_other_alarms_waiting() -> None:
+    """Here the platform refuses the first alarm, and the work-order portal is down all the time."""
+    alarm = {
+        "zoneId": 1,
+        "zoneName": "Lab",
+        "siteId": 1,
+        "kind": "too-warm",
+        "detail": "",
+        "raisedAt": "2026-12-14T10:00Z",
+    }
+    saved = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        match request.url.path.split("/")[-1]:
+            case "alarms":
+                return httpx.Response(200, json={"items": [alarm | {"id": 2}, alarm | {"id": 1}]})
+            case "telemetry":
+                return httpx.Response(200, json=CASES["supply_air_warm"].history(1, 1))
+            case "work-orders":
+                return httpx.Response(503)
+        if "/alarms/1/" in request.url.path:
+            return httpx.Response(500)
+        saved.append((request.url.path, json.loads(request.content)["cause"]))
+        return httpx.Response(200, json={})
+
+    api = PlenumApi(server(answer), "a", "b")
+    explain_open_alarms(api, Investigator(Script(""), api))
+    assert saved == [("/api/v1/alarms/2/diagnosis", "Supply air warm")]
 
 
 def test_saves_a_finding_in_the_words_of_the_api() -> None:
@@ -135,7 +158,7 @@ def test_saves_a_finding_in_the_words_of_the_api() -> None:
         sent.update(path=request.url.path, body=json.loads(request.content))
         return httpx.Response(200, json={})
 
-    finding, _ = diagnose("setpoint_out_of_reach-0")
+    finding, _ = diagnose(CASES["setpoint_out_of_reach"], "")
     PlenumApi(server(answer), "a", "b").save(Alarm(7, 1, "Zone", 1, "too-warm", "", ""), finding)
     assert sent["path"] == "/api/v1/alarms/7/diagnosis"
     assert sent["body"]["cause"] == "Setpoint out of reach"
@@ -147,21 +170,15 @@ def test_saves_a_finding_in_the_words_of_the_api() -> None:
     }
 
 
-def test_reads_tool_calls_of_an_openai_compatible_server() -> None:
-    """Content may be null when the model only calls tools."""
-    calls = [{"id": "1", "type": "function", "function": {"name": "read_history", "arguments": "{}"}}]
+def test_asks_a_server_with_the_openai_api() -> None:
+    """The schema makes the server return JSON of the right shape."""
 
     def answer(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
         assert request.url.path == "/chat/completions"
-        assert json.loads(request.content)["temperature"] == 0
-        return httpx.Response(200, json={"choices": [{"message": {"content": None, "tool_calls": calls}}]})
+        assert (body["temperature"], body["response_format"]["json_schema"]["schema"]) == (0, {"type": "object"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
 
-    assert ChatModel(server(answer), "m").complete([], []) == {"role": "assistant", "content": "", "tool_calls": calls}
-
-
-def test_uses_the_rules_while_the_model_is_down() -> None:
-    """An operator gets a diagnosis even when the model server does not answer."""
-    case = CASES["damper_stuck-0"]
-    model = ChatModel(server(lambda _: httpx.Response(503)), "m")
-    finding = Investigator(model, case).diagnose(case.alarm)
-    assert (finding.cause, finding.source) == ("damper_stuck", "rules")
+    assert ChatModel(server(answer), "m").ask("?", {"type": "object"}) == "{}"
+    with pytest.raises(ModelError):
+        ChatModel(server(lambda _: httpx.Response(503)), "m").ask("?", {})

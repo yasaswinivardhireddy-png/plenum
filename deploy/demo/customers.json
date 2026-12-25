@@ -8,11 +8,11 @@
         "city": "Bengaluru",
         "gatewayId": "gw-meridian-tower-a",
         "zones": [
-          { "controller": 1001, "name": "Reception", "floor": "Ground floor" },
-          { "controller": 1002, "name": "Cafeteria", "floor": "Ground floor" },
-          { "controller": 1003, "name": "Open office east", "floor": "Floor 1" },
-          { "controller": 1004, "name": "Open office west", "floor": "Floor 1" },
-          { "controller": 1005, "name": "Board room", "floor": "Floor 2" }
+          { "controller": 1001, "name": "Reception", "floor": "0" },
+          { "controller": 1002, "name": "Cafeteria", "floor": "0" },
+          { "controller": 1003, "name": "Open office east", "floor": "1" },
+          { "controller": 1004, "name": "Open office west", "floor": "1" },
+          { "controller": 1005, "name": "Board room", "floor": "2" }
         ]
       }
     ],
@@ -32,8 +32,8 @@
         "city": "Chennai",
         "gatewayId": "gw-lakeside-main",
         "zones": [
-          { "controller": 2001, "name": "Waiting area", "floor": "Ground floor" },
-          { "controller": 2002, "name": "Ward 3", "floor": "Floor 3" }
+          { "controller": 2001, "name": "Waiting area", "floor": "0" },
+          { "controller": 2002, "name": "Ward 3", "floor": "3" }
         ]
       }
     ],

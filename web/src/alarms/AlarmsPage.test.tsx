@@ -64,11 +64,11 @@ describe('alarm list', () => {
   });
 });
 
-describe('AI diagnosis', () => {
-  it('is labelled as AI-generated and shows cause, confidence and evidence', async () => {
+describe('diagnosis', () => {
+  it('is labelled as automatic and shows cause, confidence and evidence', async () => {
     await openAlarms();
     const alarm = item(/Room 1/);
-    expect(alarm.getByText(/AI-generated diagnosis/)).toBeVisible();
+    expect(alarm.getByText(/Automatic diagnosis/)).toBeVisible();
     for (const text of ['The damper is stuck', '86% confidence', diagnosis.summary, ...diagnosis.evidence]) {
       expect(alarm.getByText(text)).toBeVisible();
     }

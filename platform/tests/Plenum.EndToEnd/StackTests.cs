@@ -41,7 +41,7 @@ public sealed class StackTests(ITestOutputHelper output)
         var spare = controllers.Single(controller => controller.Instance == 1006);
         if (spare.ZoneId is { } assigned) (await admin.DeleteAsync($"/api/v1/zones/{assigned}", Stop)).EnsureSuccessStatusCode();
 
-        var response = await admin.PostAsJsonAsync("/api/v1/zones", new { gatewayId = spare.GatewayId, controller = 1006, name = "Server room", floor = "Floor 2" }, Stop);
+        var response = await admin.PostAsJsonAsync("/api/v1/zones", new { gatewayId = spare.GatewayId, controller = 1006, name = "Server room", floor = "2" }, Stop);
         response.EnsureSuccessStatusCode();
         var zone = (await response.Content.ReadFromJsonAsync<ZoneView>(Stop))!;
         await UntilAsync(TimeSpan.FromSeconds(40), async () => (await admin.GetFromJsonAsync<ZoneView>($"/api/v1/zones/{zone.Id}", Stop))!, view => view.Online);

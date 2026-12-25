@@ -31,7 +31,7 @@ flowchart LR
 | **2 Use control** | A customer reads or changes the data of another one | SQL Server row-level security: the tenant is set once per connection, read-only, from the verified token. MongoDB and Table Storage are only reached through classes that ask for the tenant first | `ApiTests.Hides_everything_that_belongs_to_another_tenant`, `DatabaseTests` |
 | | A hacked gateway writes data of another customer | The tenant comes from the platform's own list of gateways, never from the message | `IngestTests.Decides_by_the_gateway_whose_reading_it_is` |
 | | Somebody does more than their role allows, or keeps old rights | Roles are checked on the server. A changed or disabled account loses access within 15 seconds | `ApiTests.Allows_each_role_its_own_actions_only`, `AdminPageTests` |
-| | The AI agent is tricked by text in a work order | It can only read and propose. Code checks its numbers and limits, and a person approves | `agent/tests`, group *attack* of the evaluation |
+| | The AI agent is tricked by text in a work order | The model only answers whether a work order announces cooling work. It is not asked when a part is broken, its quote has to be in the text, and it can propose but not act | `agent/tests`, group *attack* of the evaluation |
 | **3 Integrity** | A command sets a dangerous temperature | Limits are checked in the API, in the gateway and in the controller | `ApiTests.Refuses_unsafe_setpoints_before_they_reach_the_building`, `WritePropertyTest` |
 | | A broken packet crashes a controller | The parser checks every length, uses no dynamic memory, and is fuzzed on every push | CI job *Firmware* |
 | | Somebody hides what they did | The audit log is an append-only ledger table of SQL Server | `DatabaseTests.The_audit_log_can_be_extended_but_not_changed` |
@@ -49,4 +49,6 @@ flowchart LR
 - BACnet/IP itself has no authentication. Whoever is on the building network can write to a controller. The newer
   BACnet/SC adds certificates; the simulated controllers do not support it.
 - Sign-in uses local accounts without a second factor. A real installation would use Microsoft Entra ID.
+- Whoever may write work orders can claim that work is going on, and the agent may believe it. It never closes an alarm,
+  and it shows the words it relied on.
 - Between the proxy and the legacy portal, a captured request could be repeated for 60 seconds. That link needs TLS.

@@ -25,7 +25,7 @@ export class BulkDialog {
   // Not in the template, because Angular reads a brace there as part of its own syntax.
   protected readonly patternHint = '{n} becomes the number of the room.';
   protected readonly form = inject(NonNullableFormBuilder).group({
-    floor: ['', [filled, Validators.maxLength(50)]],
+    floor: ['', [filled, Validators.maxLength(40)]],
     pattern: ['Room {n}', [filled, hasPlaceholder, Validators.maxLength(100)]],
     firstNumber: [1, [Validators.required, Validators.pattern(/^\d+$/)]],
   });

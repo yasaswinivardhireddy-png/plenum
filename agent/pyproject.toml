@@ -3,7 +3,7 @@ name = "plenum-agent"
 version = "1.0.0"
 description = "Finds the cause of comfort alarms and proposes what to do about them."
 requires-python = ">=3.12"
-dependencies = ["httpx==0.28.1", "pydantic==2.12.5"]
+dependencies = ["httpx==0.28.1", "pydantic==2.12.5", "tzdata==2026.2"]
 
 [project.optional-dependencies]
 dev = ["pytest==9.2.0", "ruff==0.17.7"]
