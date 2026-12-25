@@ -12,7 +12,7 @@ The last line of each names the test that plays the story, so that a story canno
 | 1 | Overview. The board room says **Warm**, 26.4 °C | Opens the room | Shows live readings of all rooms |
 | 2 | Temperature and airflow of the last hour, with the setpoints as a band | Chooses *Change setpoint* | |
 | 3 | A dialog with both setpoints and a reason | Enters 22.5 °C, "Visitors at 11", sends | Checks the limits, writes the audit log, sends the command through the gateway to the controller |
-| 4 | *Confirmed by the controller in 60 ms* | Goes back to work | Reads the value back from the controller. The chart shows the new band |
+| 4 | *Confirmed by the controller in 34 ms* | Goes back to work | Reads the value back from the controller. The chart shows the new band |
 | 4b | *The gateway of this building is offline. Nothing was changed.* | Chooses *Retry* later | Sends the same change again under the same key, so it can never be applied twice |
 
 ![The controller has confirmed the new setpoint](images/setpoint.png)

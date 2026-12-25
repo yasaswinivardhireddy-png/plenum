@@ -24,10 +24,10 @@ CI measures these with every part in a container, all on one machine with 4 proc
 | | |
 |---|---|
 | Readings lost or stored twice when the ingest service is killed 5 times in the middle of its work | **0 of 300,000** |
-| Time for a setpoint from the API to the room controller and back | 97 ms (median), 165 ms (95th percentile) |
+| Time for a setpoint from the API to the room controller and back | 0.1 s (median), 0.2 to 0.4 s (95th percentile) |
 | Gap in the history after half a minute without internet | none |
 | Causes of alarms that the agent finds | 82 of 84, fixed rules alone 72 |
-| Random packets that the BACnet parser survives | 47 million |
+| Random packets that the BACnet parser survives in every CI run | more than 45 million |
 | Time until a broken part raises an alarm | 17 to 41 minutes of building time, 15 of them to avoid false alarms |
 
 There is no throughput in this list, because the Event Hubs emulator
