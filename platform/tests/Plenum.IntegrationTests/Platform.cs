@@ -87,6 +87,8 @@ public sealed class Platform : IAsyncLifetime
             .ConfigureTestServices(services => services
                 .AddSingleton(States).AddSingleton(Telemetry)
                 .AddSingleton<IDeviceCommands>(Devices).AddSingleton<IWorkOrders>(WorkOrders)));
+        // Starts the server now. Tests that run in parallel would otherwise start one each.
+        app.CreateClient().Dispose();
     }
 
     public static Setup.Customer Customer(string tenant) => new(tenant, $"Customer {tenant}",
